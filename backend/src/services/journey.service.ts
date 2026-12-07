@@ -1,0 +1,222 @@
+import { driverRepository } from '../repositories/driver.repository.js';
+import { journeyRepository } from '../repositories/journey.repository.js';
+import { locationsRepository } from '../repositories/locations.repository.js';
+import { AppError } from '../utils/appError.js';
+import type {
+  CreateJourneyInput,
+  ListJourneysQuery,
+  UpdateJourneyInput,
+} from '../validators/journey.validator.js';
+
+export const journeyService = {
+  listPublic(query: ListJourneysQuery) {
+    return journeyRepository.listPublic(query);
+  },
+
+  async getById(id: string) {
+    const journey = await journeyRepository.findById(id);
+    if (!journey) {
+      throw new AppError(404, 'JOURNEY_NOT_FOUND', 'Journey not found');
+    }
+    return journey;
+  },
+
+  async listMine(userId: string) {
+    const driverProfile = await driverRepository.findProfileByUserId(userId);
+    if (!driverProfile) {
+      return [];
+    }
+    return journeyRepository.listByDriverProfile(driverProfile.id);
+  },
+
+  async create(userId: string, input: CreateJourneyInput) {
+    const driverProfile = await driverRepository.findProfileByUserId(userId);
+    if (!driverProfile) {
+      throw new AppError(
+        400,
+        'DRIVER_PROFILE_REQUIRED',
+        'Complete your driver profile before publishing a journey'
+      );
+    }
+
+    const vehicle = await driverRepository.findVehicleById(input.vehicleId);
+    if (!vehicle || vehicle.driverProfileId !== driverProfile.id) {
+      throw new AppError(404, 'VEHICLE_NOT_FOUND', 'Selected vehicle was not found');
+    }
+    if (!vehicle.isActive) {
+      throw new AppError(400, 'VEHICLE_INACTIVE', 'Cannot publish a journey with an inactive vehicle');
+    }
+
+    if (input.totalSeats > vehicle.seatCapacity) {
+      throw new AppError(
+        400,
+        'SEATS_EXCEED_CAPACITY',
+        `Offered seats (${input.totalSeats}) cannot exceed vehicle capacity (${vehicle.seatCapacity})`
+      );
+    }
+
+    const departureAt = new Date(input.departureAt);
+    if (Number.isNaN(departureAt.getTime()) || departureAt <= new Date()) {
+      throw new AppError(400, 'INVALID_DEPARTURE', 'Departure date and time must be in the future');
+    }
+
+    let originName = input.originName;
+    let originLat = input.originLat;
+    let originLng = input.originLng;
+    if (input.originLocationId) {
+      const loc = await locationsRepository.findById(input.originLocationId);
+      if (!loc) {
+        throw new AppError(400, 'INVALID_ORIGIN', 'Selected origin location does not exist');
+      }
+      originName = loc.name;
+      originLat = Number(loc.latitude);
+      originLng = Number(loc.longitude);
+    }
+
+    let destinationName = input.destinationName;
+    let destinationLat = input.destinationLat;
+    let destinationLng = input.destinationLng;
+    if (input.destinationLocationId) {
+      const loc = await locationsRepository.findById(input.destinationLocationId);
+      if (!loc) {
+        throw new AppError(
+          400,
+          'INVALID_DESTINATION',
+          'Selected destination location does not exist'
+        );
+      }
+      destinationName = loc.name;
+      destinationLat = Number(loc.latitude);
+      destinationLng = Number(loc.longitude);
+    }
+
+    if (
+      !originName ||
+      originLat === undefined ||
+      originLng === undefined ||
+      !destinationName ||
+      destinationLat === undefined ||
+      destinationLng === undefined
+    ) {
+      throw new AppError(
+        400,
+        'MISSING_LOCATIONS',
+        'Origin and destination locations with coordinates are required'
+      );
+    }
+
+    return journeyRepository.create({
+      driverProfileId: driverProfile.id,
+      vehicleId: vehicle.id,
+      originLocationId: input.originLocationId ?? null,
+      destinationLocationId: input.destinationLocationId ?? null,
+      originName,
+      originLat,
+      originLng,
+      destinationName,
+      destinationLat,
+      destinationLng,
+      pickupDescription: input.pickupDescription,
+      departureAt,
+      totalSeats: input.totalSeats,
+      availableSeats: input.totalSeats,
+      pricePerSeatRwf: input.pricePerSeatRwf,
+      description: input.description ?? null,
+    });
+  },
+
+  async update(userId: string, journeyId: string, input: UpdateJourneyInput) {
+    const driverProfile = await driverRepository.findProfileByUserId(userId);
+    const journey = await journeyRepository.findById(journeyId);
+
+    if (!journey || !driverProfile || journey.driverProfileId !== driverProfile.id) {
+      throw new AppError(404, 'JOURNEY_NOT_FOUND', 'Journey not found');
+    }
+
+    if (journey.status !== 'SCHEDULED') {
+      throw new AppError(400, 'JOURNEY_LOCKED', 'Only scheduled journeys can be edited');
+    }
+
+    let nextDeparture: Date | undefined;
+    if (input.departureAt) {
+      nextDeparture = new Date(input.departureAt);
+      if (Number.isNaN(nextDeparture.getTime()) || nextDeparture <= new Date()) {
+        throw new AppError(400, 'INVALID_DEPARTURE', 'Departure date and time must be in the future');
+      }
+    }
+
+    let nextTotalSeats: number | undefined;
+    let nextAvailableSeats: number | undefined;
+    if (input.totalSeats !== undefined) {
+      if (input.totalSeats > journey.vehicle.seatCapacity) {
+        throw new AppError(
+          400,
+          'SEATS_EXCEED_CAPACITY',
+          'Offered seats cannot exceed vehicle seat capacity'
+        );
+      }
+      const bookedSeats = journey.totalSeats - journey.availableSeats;
+      if (input.totalSeats < bookedSeats) {
+        throw new AppError(
+          400,
+          'SEATS_BELOW_BOOKED',
+          `Total seats cannot be reduced below already confirmed seats (${bookedSeats})`
+        );
+      }
+      nextTotalSeats = input.totalSeats;
+      nextAvailableSeats = input.totalSeats - bookedSeats;
+    }
+
+    return journeyRepository.update(journeyId, {
+      ...(input.pickupDescription !== undefined
+        ? { pickupDescription: input.pickupDescription }
+        : {}),
+      ...(nextDeparture ? { departureAt: nextDeparture } : {}),
+      ...(input.pricePerSeatRwf !== undefined ? { pricePerSeatRwf: input.pricePerSeatRwf } : {}),
+      ...(nextTotalSeats !== undefined ? { totalSeats: nextTotalSeats } : {}),
+      ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+    });
+  },
+
+  async cancel(userId: string, journeyId: string, reason?: string | null) {
+    const driverProfile = await driverRepository.findProfileByUserId(userId);
+    const journey = await journeyRepository.findById(journeyId);
+
+    if (!journey || !driverProfile || journey.driverProfileId !== driverProfile.id) {
+      throw new AppError(404, 'JOURNEY_NOT_FOUND', 'Journey not found');
+    }
+
+    if (journey.status !== 'SCHEDULED') {
+      throw new AppError(400, 'CANNOT_CANCEL_JOURNEY', 'Only scheduled journeys can be cancelled');
+    }
+
+    return journeyRepository.cancelWithBookings(journeyId, reason);
+  },
+
+  async updateStatus(userId: string, journeyId: string, status: 'IN_PROGRESS' | 'COMPLETED') {
+    const driverProfile = await driverRepository.findProfileByUserId(userId);
+    const journey = await journeyRepository.findById(journeyId);
+
+    if (!journey || !driverProfile || journey.driverProfileId !== driverProfile.id) {
+      throw new AppError(404, 'JOURNEY_NOT_FOUND', 'Journey not found');
+    }
+
+    if (status === 'IN_PROGRESS' && journey.status !== 'SCHEDULED') {
+      throw new AppError(400, 'INVALID_STATUS_TRANSITION', 'Only scheduled journeys can start');
+    }
+    if (
+      status === 'COMPLETED' &&
+      journey.status !== 'IN_PROGRESS' &&
+      journey.status !== 'SCHEDULED'
+    ) {
+      throw new AppError(
+        400,
+        'INVALID_STATUS_TRANSITION',
+        'Journey cannot be marked completed from its current status'
+      );
+    }
+
+    return journeyRepository.updateStatus(journeyId, status);
+  },
+};
