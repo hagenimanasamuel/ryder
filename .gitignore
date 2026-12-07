@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs and caches
+*.log
+npm-debug.log*
+.vite/
+.eslintcache
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Prisma generated client if custom output or local sqlite/tmp
+backend/prisma/*.db
