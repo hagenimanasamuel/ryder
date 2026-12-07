@@ -1,0 +1,69 @@
+{
+  "dashboard": {
+    "title": "Urubuga rw'umushoferi",
+    "subtitle": "Genzura umwirondoro w'umushoferi, imodoka, ingendo, n'ubusabe bw'abagenzi.",
+    "activeJourneys": "Ingendo ziteganijwe",
+    "pendingRequests": "Ubusabe butegereje",
+    "registeredVehicles": "Imodoka zanditswe",
+    "verificationLabel": "Kwemezwa kw'umushoferi"
+  },
+  "profile": {
+    "title": "Umwirondoro n'iyemezwa ry'umushoferi",
+    "licenseNumber": "Numero y'uruhushya rwo gutwara",
+    "licenseExpiry": "Igihe uruhushya ruzarangirira",
+    "nationalIdLast4": "Indangamuntu / Pasiporo (imibare 4 ya nyuma)",
+    "languagesSpoken": "Indimi uvuga",
+    "bio": "Ibisobanuro ku mushoferi",
+    "submittedNotes": "Icyitonderwa ku mugenzuzi",
+    "saveButton": "Bika umwirondoro w'umushoferi",
+    "submitVerification": "Ohereza ngo byemezwe",
+    "unverifiedWarning": "Umwirondoro wawe nturemezwa. Kwemezwa bitangwa nyuma yo kugenzurwa n'ubuyobozi."
+  },
+  "vehicles": {
+    "title": "Imicungire y'imodoka",
+    "addTitle": "Ongeraho imodoka",
+    "make": "Ubwoko (Make)",
+    "model": "Icyitegererezo (Model)",
+    "year": "Umwaka",
+    "color": "Ibara",
+    "plateNumber": "Numero ya pulaki",
+    "seatCapacity": "Umubare w'imyanya y'abagenzi",
+    "active": "Irakora",
+    "inactive": "Ntirimo gukora",
+    "empty": "Ongeraho nibura imodoka imwe ikora mbere yo gutangaza urugendo."
+  },
+  "journeys": {
+    "publishTitle": "Tangaza urugendo",
+    "myJourneysTitle": "Ingendo zanjye",
+    "editTitle": "Hindura urugendo",
+    "vehicle": "Imodoka",
+    "origin": "Aho urugendo ruhera",
+    "originCustom": "Izina ry'aho ruhera",
+    "destination": "Aho urugendo rugana",
+    "destinationCustom": "Izina ry'aho rugana",
+    "pickupDescription": "Aho abagenzi bahagarara",
+    "departureDate": "Itariki yo guhaguruka",
+    "departureTime": "Isaha yo guhaguruka (Africa/Kigali)",
+    "totalSeats": "Imyanya itangwa",
+    "pricePerSeatRwf": "Igiciro ku mwanya (RWF)",
+    "description": "Ibisobanuro ku rugendo (si itegeko)",
+    "publishButton": "Tangaza urugendo",
+    "cancelJourney": "Hagarika urugendo",
+    "markInProgress": "Tangira urugendo",
+    "markCompleted": "Emeza ko rwarangiye",
+    "status": {
+      "SCHEDULED": "Ruteganyijwe",
+      "IN_PROGRESS": "Ruri mu nzira",
+      "COMPLETED": "Rwarangiye",
+      "CANCELLED": "Rwahagaritswe"
+    }
+  },
+  "requests": {
+    "title": "Ubusabe bw'imyanya",
+    "empty": "Nta busabe bw'abagenzi buraboneka.",
+    "accept": "Emeza",
+    "reject": "Anga",
+    "passenger": "Umugenzi",
+    "seats": "Imyanya"
+  }
+}

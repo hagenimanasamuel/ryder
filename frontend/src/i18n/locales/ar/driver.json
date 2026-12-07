@@ -1,0 +1,69 @@
+{
+  "dashboard": {
+    "title": "لوحة السائق",
+    "subtitle": "إدارة ملف التوثيق والمركبات والرحلات وطلبات الركاب.",
+    "activeJourneys": "الرحلات المجدولة",
+    "pendingRequests": "الطلبات المعلقة",
+    "registeredVehicles": "المركبات المسجلة",
+    "verificationLabel": "توثيق السائق"
+  },
+  "profile": {
+    "title": "ملف السائق والتوثيق",
+    "licenseNumber": "رقم رخصة القيادة",
+    "licenseExpiry": "تاريخ انتهاء الرخصة",
+    "nationalIdLast4": "الهوية الوطنية / جواز السفر (آخر 4 أرقام)",
+    "languagesSpoken": "اللغات التي تتحدثها",
+    "bio": "نبذة عن السائق",
+    "submittedNotes": "ملاحظات للمراجع",
+    "saveButton": "حفظ ملف السائق",
+    "submitVerification": "إرسال للتوثيق",
+    "unverifiedWarning": "ملفك غير موثق بعد. يتم منح حالة التوثيق فقط بعد مراجعة الإدارة."
+  },
+  "vehicles": {
+    "title": "إدارة المركبات",
+    "addTitle": "إضافة مركبة",
+    "make": "الشركة المصنعة",
+    "model": "الطراز",
+    "year": "سنة الصنع",
+    "color": "اللون",
+    "plateNumber": "رقم اللوحة",
+    "seatCapacity": "سعة مقاعد الركاب",
+    "active": "نشطة",
+    "inactive": "غير نشطة",
+    "empty": "أضف مركبة نشطة واحدة على الأقل قبل نشر رحلة."
+  },
+  "journeys": {
+    "publishTitle": "نشر رحلة",
+    "myJourneysTitle": "رحلاتي",
+    "editTitle": "تعديل الرحلة",
+    "vehicle": "المركبة",
+    "origin": "منطقة الانطلاق",
+    "originCustom": "اسم نقطة الانطلاق",
+    "destination": "منطقة الوجهة",
+    "destinationCustom": "اسم الوجهة",
+    "pickupDescription": "نقطة الالتقاء الدقيقة",
+    "departureDate": "تاريخ المغادرة",
+    "departureTime": "وقت المغادرة (Africa/Kigali)",
+    "totalSeats": "المقاعد المتاحة للعرض",
+    "pricePerSeatRwf": "السعر للمقعد (RWF)",
+    "description": "ملاحظات الرحلة (اختياري)",
+    "publishButton": "نشر الرحلة",
+    "cancelJourney": "إلغاء الرحلة",
+    "markInProgress": "بدء الرحلة",
+    "markCompleted": "تعيين كمكتملة",
+    "status": {
+      "SCHEDULED": "مجدولة",
+      "IN_PROGRESS": "قيد التنفيذ",
+      "COMPLETED": "مكتملة",
+      "CANCELLED": "ملغاة"
+    }
+  },
+  "requests": {
+    "title": "طلبات الحجز",
+    "empty": "لا توجد طلبات حجز من الركاب بعد.",
+    "accept": "قبول",
+    "reject": "رفض",
+    "passenger": "الراكب",
+    "seats": "المقاعد"
+  }
+}

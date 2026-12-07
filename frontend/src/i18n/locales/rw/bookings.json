@@ -1,0 +1,42 @@
+{
+  "title": "Amatike yanjye",
+  "subtitle": "Kurikirana ubusabe bwawe bw'imyanya n'ingendo ziri imbere.",
+  "emptyTitle": "Nta matike urasaba",
+  "emptyBody": "Shaka urugendo ruboneka ku ikarita kugira ngo usabe umwanya.",
+  "requestForm": {
+    "title": "Saba imyanya",
+    "seatsLabel": "Umubare w'imyanya",
+    "pickupNoteLabel": "Icyitonderwa ku mushoferi aho agufatira (si itegeko)",
+    "pickupNotePlaceholder": "Urugero: Ntegereje ku irembo rikuru rya INES",
+    "estimatedTotal": "Igiteranyo cyo kwishyura mu buryo buziguye",
+    "submit": "Ohereza ubusabe",
+    "submitting": "Birimo koherezwa...",
+    "success": "Ubusabe bwoherejwe. Tegereza ko umushoferi abyemeza."
+  },
+  "status": {
+    "PENDING": "Bitegereje",
+    "CONFIRMED": "Byemejwe",
+    "REJECTED": "Byanzwe",
+    "CANCELLED": "Byahagaritswe",
+    "COMPLETED": "Byarangiye"
+  },
+  "details": {
+    "title": "Ibisobanuro by'itike",
+    "bookingId": "Numero y'itike",
+    "seatsRequested": "Imyanya yasabwe",
+    "totalPrice": "Igiteranyo cyumvikanyweho",
+    "pickupNote": "Aho gufatira",
+    "paymentArrangement": "Uburyo bwo kwishyura",
+    "cancellationReason": "Impamvu yo guhagarika",
+    "cancelAction": "Hagarika itike",
+    "cancelConfirmPlaceholder": "Impamvu yo guhagarika (si itegeko)",
+    "cancelRuleNote": "Guhagarika itike yemejwe bisubiza iyo myanya ku rugendo."
+  },
+  "report": {
+    "title": "Menyesha igikorwa giteye impungenge",
+    "reasonLabel": "Impamvu",
+    "detailsLabel": "Ibisobanuro",
+    "submit": "Ohereza raporo",
+    "success": "Raporo yoherejwe kugira ngo isuzumwe n'ubuyobozi."
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "dashboard": {
+    "title": "Ubuyobozi",
+    "subtitle": "Emeza abashoferi, kurikirana ingendo n'amatike, unasuzume raporo z'umutekano.",
+    "usersCount": "Abakoresha",
+    "pendingDriversCount": "Abashoferi bategereje kwemezwa",
+    "activeJourneysCount": "Ingendo ziteganijwe",
+    "openReportsCount": "Raporo zitarakemurwa"
+  },
+  "nav": {
+    "overview": "Incamake",
+    "users": "Abakoresha",
+    "verifications": "Kwemeza abashoferi",
+    "vehicles": "Imodoka",
+    "journeys": "Ingendo",
+    "bookings": "Amatike",
+    "reports": "Raporo z'abakoresha"
+  },
+  "users": {
+    "title": "Imicungire y'abakoresha",
+    "role": "Uruhare",
+    "status": "Imiterere ya konti",
+    "suspend": "Hagarika by'agateganyo",
+    "activate": "Koresha",
+    "deactivate": "Funga burundu"
+  },
+  "verifications": {
+    "title": "Urutonde rwo kwemeza abashoferi",
+    "license": "Uruhushya",
+    "reviewNotes": "Icyitonderwa cy'umugenzuzi",
+    "approve": "Emeza umushoferi",
+    "reject": "Anga kwemeza",
+    "empty": "Nta busabe bwo kwemeza abashoferi buhari."
+  },
+  "reports": {
+    "title": "Raporo z'abakoresha",
+    "reason": "Impamvu",
+    "details": "Ibisobanuro",
+    "status": "Imiterere",
+    "resolve": "Kemura",
+    "dismiss": "Siba ikibazo",
+    "empty": "Nta raporo zoherejwe."
+  }
+}

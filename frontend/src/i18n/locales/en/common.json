@@ -1,0 +1,71 @@
+{
+  "brandName": "Ryder",
+  "nav": {
+    "discover": "Find a ride",
+    "myBookings": "My bookings",
+    "driverPortal": "Driver portal",
+    "adminPanel": "Admin",
+    "profile": "Profile",
+    "login": "Log in",
+    "register": "Register",
+    "logout": "Log out",
+    "about": "About",
+    "help": "Help",
+    "privacy": "Privacy",
+    "terms": "Terms"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "rw": "Kinyarwanda",
+    "ar": "العربية"
+  },
+  "actions": {
+    "search": "Search",
+    "reset": "Reset",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "close": "Close",
+    "back": "Back",
+    "loading": "Loading...",
+    "retry": "Try again",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm"
+  },
+  "location": {
+    "musanzeInes": "INES-Ruhengeri, Musanze",
+    "useMyLocation": "Use my location",
+    "permissionDenied": "Location access was declined. Select your pickup area manually.",
+    "geolocationUnsupported": "Location detection is unavailable in this browser. Select your pickup area manually.",
+    "detecting": "Detecting location..."
+  },
+  "currency": {
+    "rwf": "{{amount}} RWF",
+    "directPaymentNote": "Payment is arranged directly between passenger and driver in RWF. Ryder does not process online payments."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach the server. Check your connection.",
+    "unauthorized": "Please log in to continue.",
+    "forbidden": "You do not have permission to access this page.",
+    "notFoundTitle": "Page not found",
+    "notFoundMessage": "The page you requested does not exist or has moved.",
+    "backHome": "Back to ride discovery"
+  },
+  "footer": {
+    "tagline": "Musanze, Kigali, and Rubavu ride sharing",
+    "paymentNotice": "Direct passenger-driver arrangements in RWF"
+  },
+  "static": {
+    "aboutTitle": "About Ryder",
+    "aboutBody": "Ryder connects passengers in Musanze, INES-Ruhengeri, Kigali, and Rubavu with private-car drivers who have empty seats on planned journeys. Passengers avoid long walks to distant car parks and language guesswork, while drivers fill spare seats transparently without middleman fees.",
+    "helpTitle": "Help and support",
+    "helpBody": "Need help with a booking, driver verification, or reporting suspicious behavior? Use the report action on any journey or booking, or review your booking status in My bookings.",
+    "privacyTitle": "Privacy policy",
+    "privacyBody": "Ryder stores only the account, profile, vehicle, journey, and booking details needed to coordinate rides. Browser location is requested only when you choose to detect your nearby pickup area.",
+    "termsTitle": "Terms of service",
+    "termsBody": "Drivers are responsible for accurate journey details, seat availability, and valid driving credentials. Passengers and drivers agree directly on RWF cash or mobile payment upon meeting."
+  }
+}

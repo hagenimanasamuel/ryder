@@ -1,0 +1,44 @@
+{
+  "dashboard": {
+    "title": "الإدارة",
+    "subtitle": "مراجعة توثيق السائقين، متابعة الرحلات والحجوزات، ومعالجة بلاغات السلامة.",
+    "usersCount": "المستخدمون",
+    "pendingDriversCount": "طلبات التوثيق المعلقة",
+    "activeJourneysCount": "الرحلات المجدولة",
+    "openReportsCount": "البلاغات المفتوحة"
+  },
+  "nav": {
+    "overview": "نظرة عامة",
+    "users": "المستخدمون",
+    "verifications": "توثيق السائقين",
+    "vehicles": "المركبات",
+    "journeys": "الرحلات",
+    "bookings": "الحجوزات",
+    "reports": "بلاغات المستخدمين"
+  },
+  "users": {
+    "title": "إدارة المستخدمين",
+    "role": "الدور",
+    "status": "حالة الحساب",
+    "suspend": "تعليق",
+    "activate": "تفعيل",
+    "deactivate": "تعطيل"
+  },
+  "verifications": {
+    "title": "قائمة توثيق السائقين",
+    "license": "الرخصة",
+    "reviewNotes": "ملاحظات المراجعة",
+    "approve": "اعتماد السائق",
+    "reject": "رفض التوثيق",
+    "empty": "لا توجد طلبات توثيق سائقين."
+  },
+  "reports": {
+    "title": "بلاغات المستخدمين",
+    "reason": "السبب",
+    "details": "التفاصيل",
+    "status": "الحالة",
+    "resolve": "معالجة",
+    "dismiss": "رفض البلاغ",
+    "empty": "لم يتم إرسال أي بلاغات."
+  }
+}

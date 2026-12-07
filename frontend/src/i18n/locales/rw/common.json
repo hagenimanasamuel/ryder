@@ -1,0 +1,71 @@
+{
+  "brandName": "Ryder",
+  "nav": {
+    "discover": "Shaka urugendo",
+    "myBookings": "Amatike yanjye",
+    "driverPortal": "Urubuga rw'umushoferi",
+    "adminPanel": "Ubuyobozi",
+    "profile": "Umwirondoro",
+    "login": "Injira",
+    "register": "Iyandikishe",
+    "logout": "Sohoka",
+    "about": "Ibyerekeye",
+    "help": "Ubufasha",
+    "privacy": "Ibanga",
+    "terms": "Amabwiriza"
+  },
+  "language": {
+    "label": "Ururimi",
+    "en": "English",
+    "rw": "Kinyarwanda",
+    "ar": "العربية"
+  },
+  "actions": {
+    "search": "Shaka",
+    "reset": "Subiramo",
+    "save": "Bika impinduka",
+    "cancel": "Hagarika",
+    "submit": "Ohereza",
+    "close": "Funga",
+    "back": "Subira inyuma",
+    "loading": "Birimo gufungura...",
+    "retry": "Ongera ugerageze",
+    "edit": "Hindura",
+    "delete": "Siba",
+    "confirm": "Emeza"
+  },
+  "location": {
+    "musanzeInes": "INES-Ruhengeri, Musanze",
+    "useMyLocation": "Koresha aho ndi",
+    "permissionDenied": "Uburenganzira bwo kumenya aho uri bwanzwe. Hitamo aho uhera n'intoki.",
+    "geolocationUnsupported": "Iki gikoresho ntigishobora kumenya aho uri. Hitamo aho uhera n'intoki.",
+    "detecting": "Harimo gushakisha aho uri..."
+  },
+  "currency": {
+    "rwf": "{{amount}} RWF",
+    "directPaymentNote": "Kwishyura bikorwa hagati y'umugenzi n'umushoferi mu mafaranga y'u Rwanda (RWF). Ryder ntiyakira ubwishyu kuri murandasi."
+  },
+  "errors": {
+    "generic": "Habaye ikibazo. Ongera ugerageze.",
+    "network": "Ntibyashobotse kuvugana na seriveri. Reba interineti yawe.",
+    "unauthorized": "Injira kugira ngo ukomeze.",
+    "forbidden": "Ntabwo ufite uburenganzira bwo kugera kuri iyi paji.",
+    "notFoundTitle": "Ipaji ntiyabonetse",
+    "notFoundMessage": "Ipaji ushaka ntibaho cyangwa yimuwe.",
+    "backHome": "Subira ku rugendo"
+  },
+  "footer": {
+    "tagline": "Gusangira ingendo i Musanze, Kigali, na Rubavu",
+    "paymentNotice": "Ubwishyu bwumvikanwaho hagati y'umugenzi n'umushoferi muri RWF"
+  },
+  "static": {
+    "aboutTitle": "Ibyerekeye Ryder",
+    "aboutBody": "Ryder ihuza abagenzi bo muri Musanze, INES-Ruhengeri, Kigali, na Rubavu n'abashoferi bafite imodoka zabo bwite zifite imyanya isigaye ku ngendo zabo. Abagenzi birinda urugendo rurerure bajya muri gare n'imbogamizi z'ururimi, abashoferi bakabona abagenzi ku buryo bworoshye kandi budaciye ku bakomisiyoneri.",
+    "helpTitle": "Ubufasha",
+    "helpBody": "Ukeneye ubufasha ku itike, kwemeza umushoferi, cyangwa kumenyesha ikibazo? Koresha aho kumenyesha ikibazo kuri buri rugendo cyangwa itike, cyangwa urebe imiterere y'itike yawe muri Amatike yanjye.",
+    "privacyTitle": "Politiki y'ibanga",
+    "privacyBody": "Ryder ibika gusa amakuru ya konti, umwirondoro, imodoka, urugendo, n'itike akenewe mu guhuza ingendo. Aho uherereye hasabwa gusa iyo uhisemo gukoresha aho uri.",
+    "termsTitle": "Amabwiriza y'ikoreshwa",
+    "termsBody": "Abashoferi bafite inshingano yo gutanga amakuru y'ukuri ku rugendo, imyanya ihari, n'ibyangombwa byo gutwara. Abagenzi n'abashoferi bumvikana ku buryo bwo kwishyura muri RWF bahuye."
+  }
+}

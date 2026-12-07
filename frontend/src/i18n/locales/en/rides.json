@@ -1,0 +1,58 @@
+{
+  "discovery": {
+    "title": "Available rides",
+    "subtitle": "Direct journeys from INES-Ruhengeri, Musanze, Kigali, and Rubavu.",
+    "originLabel": "Pickup area",
+    "allOrigins": "Any pickup area",
+    "destinationLabel": "Destination",
+    "destinationPlaceholder": "Search Kigali, Rubavu, Musanze...",
+    "dateLabel": "Departure date",
+    "seatsLabel": "Seats needed",
+    "sortLabel": "Sort by",
+    "sortSoonest": "Earliest departure",
+    "sortCheapest": "Lowest price",
+    "resultsCount_one": "{{count}} journey available",
+    "resultsCount_other": "{{count}} journeys available",
+    "emptyTitle": "No rides match your filters",
+    "emptyBody": "Try selecting a different destination, clearing the departure date, or searching all pickup areas.",
+    "clearFilters": "Show all available rides",
+    "loading": "Loading available rides..."
+  },
+  "card": {
+    "seatsAvailable_one": "{{count}} seat left",
+    "seatsAvailable_other": "{{count}} seats left",
+    "perSeat": "per seat",
+    "pickupPoint": "Pickup point",
+    "departure": "Departure",
+    "viewDetails": "View details",
+    "selectOnMap": "Highlight on map"
+  },
+  "verification": {
+    "verified": "Verified driver",
+    "pending": "Verification pending",
+    "unverified": "Unverified driver",
+    "rejected": "Verification rejected"
+  },
+  "map": {
+    "title": "Rwanda ride map",
+    "loading": "Loading map...",
+    "tileError": "Map tiles could not load. You can still browse all rides in the list.",
+    "originMarker": "Pickup: {{name}}",
+    "destinationMarker": "Destination: {{name}}",
+    "resetView": "Center on Musanze / INES"
+  },
+  "details": {
+    "backToSearch": "Back to ride discovery",
+    "journeySummary": "Journey details",
+    "driverSection": "Driver information",
+    "vehicleSection": "Vehicle information",
+    "languagesSpoken": "Languages spoken",
+    "plateNumber": "Plate number",
+    "vehicleColor": "Color",
+    "seatCapacity": "Total vehicle seats",
+    "paymentBoxTitle": "Payment arrangement",
+    "ownJourneyNotice": "You published this journey and cannot book your own seats.",
+    "loginToBook": "Log in to request seats",
+    "reportRide": "Report suspicious activity"
+  }
+}

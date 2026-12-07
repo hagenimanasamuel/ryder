@@ -1,0 +1,42 @@
+{
+  "title": "حجوزاتي",
+  "subtitle": "تابع طلبات المقاعد ورحلاتك القادمة.",
+  "emptyTitle": "لا توجد حجوزات بعد",
+  "emptyBody": "اختر رحلة متاحة من خريطة اكتشاف الرحلات لطلب مقعد.",
+  "requestForm": {
+    "title": "طلب مقاعد",
+    "seatsLabel": "عدد المقاعد",
+    "pickupNoteLabel": "ملاحظة الالتقاء للسائق (اختياري)",
+    "pickupNotePlaceholder": "مثال: أنتظر عند البوابة الرئيسية لـ INES",
+    "estimatedTotal": "إجمالي الدفع المباشر المتوقع",
+    "submit": "إرسال طلب الحجز",
+    "submitting": "جارٍ إرسال الطلب...",
+    "success": "تم إرسال طلب الحجز. انتظر تأكيد السائق."
+  },
+  "status": {
+    "PENDING": "قيد الانتظار",
+    "CONFIRMED": "مؤكد",
+    "REJECTED": "مرفوض",
+    "CANCELLED": "ملغي",
+    "COMPLETED": "مكتمل"
+  },
+  "details": {
+    "title": "تفاصيل الحجز",
+    "bookingId": "مرجع الحجز",
+    "seatsRequested": "المقاعد المطلوبة",
+    "totalPrice": "المبلغ الإجمالي المتفق عليه",
+    "pickupNote": "ملاحظة الالتقاء",
+    "paymentArrangement": "ترتيب الدفع",
+    "cancellationReason": "سبب الإلغاء",
+    "cancelAction": "إلغاء الحجز",
+    "cancelConfirmPlaceholder": "سبب الإلغاء (اختياري)",
+    "cancelRuleNote": "إلغاء الحجز المؤكد يعيد المقاعد إلى الرحلة."
+  },
+  "report": {
+    "title": "الإبلاغ عن نشاط مريب",
+    "reasonLabel": "السبب",
+    "detailsLabel": "التفاصيل",
+    "submit": "إرسال البلاغ",
+    "success": "تم إرسال البلاغ لمراجعة الإدارة."
+  }
+}

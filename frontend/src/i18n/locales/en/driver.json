@@ -1,0 +1,69 @@
+{
+  "dashboard": {
+    "title": "Driver dashboard",
+    "subtitle": "Manage your verification profile, vehicles, journeys, and passenger requests.",
+    "activeJourneys": "Scheduled journeys",
+    "pendingRequests": "Pending requests",
+    "registeredVehicles": "Registered vehicles",
+    "verificationLabel": "Driver verification"
+  },
+  "profile": {
+    "title": "Driver profile and verification",
+    "licenseNumber": "Driving license number",
+    "licenseExpiry": "License expiry date",
+    "nationalIdLast4": "National ID / Passport (last 4 digits)",
+    "languagesSpoken": "Languages you speak",
+    "bio": "Driver bio",
+    "submittedNotes": "Verification notes for reviewer",
+    "saveButton": "Save driver profile",
+    "submitVerification": "Submit for verification",
+    "unverifiedWarning": "Your profile is not verified yet. Verified status is granted only after administrator review."
+  },
+  "vehicles": {
+    "title": "Vehicle management",
+    "addTitle": "Add a vehicle",
+    "make": "Make",
+    "model": "Model",
+    "year": "Year",
+    "color": "Color",
+    "plateNumber": "Plate number",
+    "seatCapacity": "Passenger seat capacity",
+    "active": "Active",
+    "inactive": "Inactive",
+    "empty": "Add at least one active vehicle before publishing a journey."
+  },
+  "journeys": {
+    "publishTitle": "Publish a journey",
+    "myJourneysTitle": "My journeys",
+    "editTitle": "Edit journey",
+    "vehicle": "Vehicle",
+    "origin": "Origin area",
+    "originCustom": "Origin name",
+    "destination": "Destination area",
+    "destinationCustom": "Destination name",
+    "pickupDescription": "Exact pickup point",
+    "departureDate": "Departure date",
+    "departureTime": "Departure time (Africa/Kigali)",
+    "totalSeats": "Available seats to offer",
+    "pricePerSeatRwf": "Price per seat (RWF)",
+    "description": "Journey notes (optional)",
+    "publishButton": "Publish journey",
+    "cancelJourney": "Cancel journey",
+    "markInProgress": "Start journey",
+    "markCompleted": "Mark completed",
+    "status": {
+      "SCHEDULED": "Scheduled",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "requests": {
+    "title": "Booking requests",
+    "empty": "No passenger booking requests yet.",
+    "accept": "Accept",
+    "reject": "Reject",
+    "passenger": "Passenger",
+    "seats": "Seats"
+  }
+}

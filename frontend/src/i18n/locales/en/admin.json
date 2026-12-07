@@ -1,0 +1,44 @@
+{
+  "dashboard": {
+    "title": "Administration",
+    "subtitle": "Verify drivers, monitor journeys and bookings, and review safety reports.",
+    "usersCount": "Users",
+    "pendingDriversCount": "Pending verifications",
+    "activeJourneysCount": "Scheduled journeys",
+    "openReportsCount": "Open reports"
+  },
+  "nav": {
+    "overview": "Overview",
+    "users": "Users",
+    "verifications": "Driver verification",
+    "vehicles": "Vehicles",
+    "journeys": "Journeys",
+    "bookings": "Bookings",
+    "reports": "User reports"
+  },
+  "users": {
+    "title": "User management",
+    "role": "Role",
+    "status": "Account status",
+    "suspend": "Suspend",
+    "activate": "Activate",
+    "deactivate": "Deactivate"
+  },
+  "verifications": {
+    "title": "Driver verification queue",
+    "license": "License",
+    "reviewNotes": "Review notes",
+    "approve": "Approve driver",
+    "reject": "Reject verification",
+    "empty": "No driver verification requests."
+  },
+  "reports": {
+    "title": "User reports",
+    "reason": "Reason",
+    "details": "Details",
+    "status": "Status",
+    "resolve": "Resolve",
+    "dismiss": "Dismiss",
+    "empty": "No reports submitted."
+  }
+}

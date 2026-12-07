@@ -1,0 +1,42 @@
+{
+  "title": "My bookings",
+  "subtitle": "Track your seat requests and upcoming journeys.",
+  "emptyTitle": "No bookings yet",
+  "emptyBody": "Find an available journey on the ride discovery map to request a seat.",
+  "requestForm": {
+    "title": "Request seats",
+    "seatsLabel": "Number of seats",
+    "pickupNoteLabel": "Pickup note for the driver (optional)",
+    "pickupNotePlaceholder": "Example: Waiting near INES main gate",
+    "estimatedTotal": "Estimated direct payment",
+    "submit": "Send booking request",
+    "submitting": "Sending request...",
+    "success": "Booking request sent. Wait for the driver to confirm."
+  },
+  "status": {
+    "PENDING": "Pending",
+    "CONFIRMED": "Confirmed",
+    "REJECTED": "Rejected",
+    "CANCELLED": "Cancelled",
+    "COMPLETED": "Completed"
+  },
+  "details": {
+    "title": "Booking details",
+    "bookingId": "Booking reference",
+    "seatsRequested": "Seats requested",
+    "totalPrice": "Total agreed amount",
+    "pickupNote": "Pickup note",
+    "paymentArrangement": "Payment arrangement",
+    "cancellationReason": "Cancellation reason",
+    "cancelAction": "Cancel booking",
+    "cancelConfirmPlaceholder": "Reason for cancelling (optional)",
+    "cancelRuleNote": "Cancelling a confirmed booking returns those seats to the journey."
+  },
+  "report": {
+    "title": "Report suspicious activity",
+    "reasonLabel": "Reason",
+    "detailsLabel": "Details",
+    "submit": "Submit report",
+    "success": "Report submitted for administrator review."
+  }
+}
