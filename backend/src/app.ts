@@ -5,6 +5,12 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import locationsRoutes from './routes/locations.routes.js';
+import driverRoutes from './routes/driver.routes.js';
+import journeysRoutes from './routes/journeys.routes.js';
+import bookingsRoutes from './routes/bookings.routes.js';
+import reportsRoutes from './routes/reports.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -27,6 +33,12 @@ export function createApp() {
 
   app.use('/api', healthRoutes);
   app.use('/api', authRoutes);
+  app.use('/api', locationsRoutes);
+  app.use('/api', driverRoutes);
+  app.use('/api', journeysRoutes);
+  app.use('/api', bookingsRoutes);
+  app.use('/api', reportsRoutes);
+  app.use('/api', adminRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
