@@ -1,29 +1,26 @@
 import { Route, Routes } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { AppLayout } from './layouts/AppLayout.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
-import { EmptyState } from './components/ui/EmptyState.tsx';
+import { RideDiscoveryPage } from './pages/RideDiscoveryPage.tsx';
+import { RideDetailsPage } from './pages/RideDetailsPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { RegisterPage } from './pages/RegisterPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
+import { MyBookingsPage } from './pages/MyBookingsPage.tsx';
+import { BookingDetailsPage } from './pages/BookingDetailsPage.tsx';
+import { DriverDashboardPage } from './pages/DriverDashboardPage.tsx';
+import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { StaticPage } from './pages/StaticPage.tsx';
-
-function DiscoveryPlaceholder() {
-  const { t } = useTranslation('rides');
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-      <EmptyState title={t('discovery.title')} description={t('discovery.subtitle')} />
-    </div>
-  );
-}
 
 export default function App() {
   return (
     <AuthProvider>
       <AppLayout>
         <Routes>
-          <Route path="/" element={<DiscoveryPlaceholder />} />
+          <Route path="/" element={<RideDiscoveryPage />} />
+          <Route path="/search" element={<RideDiscoveryPage />} />
+          <Route path="/rides/:id" element={<RideDetailsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route
@@ -31,6 +28,38 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings/:id"
+            element={
+              <ProtectedRoute>
+                <BookingDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/driver"
+            element={
+              <ProtectedRoute allowedRoles={['DRIVER', 'ADMIN']}>
+                <DriverDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminDashboardPage />
               </ProtectedRoute>
             }
           />
