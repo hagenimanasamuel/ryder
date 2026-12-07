@@ -1,0 +1,282 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PASSENGER
+  DRIVER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum Locale {
+  en
+  rw
+  ar
+}
+
+enum DriverVerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum LocationCategory {
+  CAMPUS
+  CITY
+  TOWN
+  PICKUP_POINT
+}
+
+enum JourneyStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id              String        @id @default(uuid()) @db.Uuid
+  email           String        @unique
+  passwordHash    String        @map("password_hash")
+  fullName        String        @map("full_name")
+  phone           String?
+  phoneVerified   Boolean       @default(false) @map("phone_verified")
+  preferredLocale Locale        @default(en) @map("preferred_locale")
+  role            UserRole      @default(PASSENGER)
+  status          AccountStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  passengerProfile       PassengerProfile?
+  driverProfile          DriverProfile?
+  bookings               Booking[]            @relation("PassengerBookings")
+  reportsSubmitted       UserReport[]         @relation("ReportsSubmitted")
+  reportsReceived        UserReport[]         @relation("ReportsReceived")
+  reportsResolved        UserReport[]         @relation("ReportsResolved")
+  driverVerificationsRev DriverVerification[] @relation("VerificationReviewer")
+  notifications          Notification[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model PassengerProfile {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @unique @map("user_id") @db.Uuid
+  universityOrOrg       String?  @map("university_or_org")
+  emergencyContactName  String?  @map("emergency_contact_name")
+  emergencyContactPhone String?  @map("emergency_contact_phone")
+  notes                 String?
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("passenger_profiles")
+}
+
+model DriverProfile {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  userId             String                   @unique @map("user_id") @db.Uuid
+  nationalIdLast4    String?                  @map("national_id_last4")
+  licenseNumber      String                   @map("license_number")
+  licenseExpiry      DateTime                 @map("license_expiry") @db.Date
+  bio                String?
+  languagesSpoken    String[]                 @default(["en", "rw"]) @map("languages_spoken")
+  verificationStatus DriverVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  verifiedAt         DateTime?                @map("verified_at") @db.Timestamptz(6)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles      Vehicle[]
+  journeys      Journey[]
+  verifications DriverVerification[]
+
+  @@index([verificationStatus])
+  @@map("driver_profiles")
+}
+
+model DriverVerification {
+  id              String                   @id @default(uuid()) @db.Uuid
+  driverProfileId String                   @map("driver_profile_id") @db.Uuid
+  status          DriverVerificationStatus
+  submittedNotes  String?                  @map("submitted_notes")
+  reviewerId      String?                  @map("reviewer_id") @db.Uuid
+  reviewNotes     String?                  @map("review_notes")
+  reviewedAt      DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  driverProfile DriverProfile @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
+  reviewer      User?         @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([driverProfileId, createdAt])
+  @@map("driver_verifications")
+}
+
+model Vehicle {
+  id              String   @id @default(uuid()) @db.Uuid
+  driverProfileId String   @map("driver_profile_id") @db.Uuid
+  make            String
+  model           String
+  year            Int
+  color           String
+  plateNumber     String   @unique @map("plate_number")
+  seatCapacity    Int      @map("seat_capacity")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  driverProfile DriverProfile @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
+  journeys      Journey[]
+
+  @@index([driverProfileId])
+  @@map("vehicles")
+}
+
+model Location {
+  id                 String           @id @default(uuid()) @db.Uuid
+  name               String
+  slug               String           @unique
+  district           String
+  category           LocationCategory
+  latitude           Decimal          @db.Decimal(9, 6)
+  longitude          Decimal          @db.Decimal(9, 6)
+  isDefaultReference Boolean          @default(false) @map("is_default_reference")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  originJourneys      Journey[] @relation("JourneyOriginLocation")
+  destinationJourneys Journey[] @relation("JourneyDestinationLocation")
+
+  @@index([district, category])
+  @@map("locations")
+}
+
+model Journey {
+  id                    String        @id @default(uuid()) @db.Uuid
+  driverProfileId       String        @map("driver_profile_id") @db.Uuid
+  vehicleId             String        @map("vehicle_id") @db.Uuid
+  originLocationId      String?       @map("origin_location_id") @db.Uuid
+  destinationLocationId String?       @map("destination_location_id") @db.Uuid
+  originName            String        @map("origin_name")
+  originLat             Decimal       @map("origin_lat") @db.Decimal(9, 6)
+  originLng             Decimal       @map("origin_lng") @db.Decimal(9, 6)
+  destinationName       String        @map("destination_name")
+  destinationLat        Decimal       @map("destination_lat") @db.Decimal(9, 6)
+  destinationLng        Decimal       @map("destination_lng") @db.Decimal(9, 6)
+  pickupDescription     String        @map("pickup_description")
+  departureAt           DateTime      @map("departure_at") @db.Timestamptz(6)
+  totalSeats            Int           @map("total_seats")
+  availableSeats        Int           @map("available_seats")
+  pricePerSeatRwf       Int           @map("price_per_seat_rwf")
+  description           String?
+  status                JourneyStatus @default(SCHEDULED)
+  cancelledReason       String?       @map("cancelled_reason")
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  driverProfile       DriverProfile @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
+  vehicle             Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  originLocation      Location?     @relation("JourneyOriginLocation", fields: [originLocationId], references: [id], onDelete: SetNull)
+  destinationLocation Location?     @relation("JourneyDestinationLocation", fields: [destinationLocationId], references: [id], onDelete: SetNull)
+  bookings            Booking[]
+  reports             UserReport[]
+
+  @@index([status, departureAt])
+  @@index([driverProfileId, status])
+  @@index([originLocationId])
+  @@index([destinationLocationId])
+  @@map("journeys")
+}
+
+model Booking {
+  id                     String        @id @default(uuid()) @db.Uuid
+  journeyId              String        @map("journey_id") @db.Uuid
+  passengerId            String        @map("passenger_id") @db.Uuid
+  seatsRequested         Int           @map("seats_requested")
+  totalPriceRwf          Int           @map("total_price_rwf")
+  pickupNote             String?       @map("pickup_note")
+  paymentArrangementNote String        @map("payment_arrangement_note")
+  status                 BookingStatus @default(PENDING)
+  respondedAt            DateTime?     @map("responded_at") @db.Timestamptz(6)
+  cancelledAt            DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason     String?       @map("cancellation_reason")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  journey   Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  passenger User         @relation("PassengerBookings", fields: [passengerId], references: [id], onDelete: Cascade)
+  reports   UserReport[]
+
+  @@index([journeyId, status])
+  @@index([passengerId, status])
+  @@map("bookings")
+}
+
+model UserReport {
+  id             String       @id @default(uuid()) @db.Uuid
+  reporterId     String       @map("reporter_id") @db.Uuid
+  reportedUserId String?      @map("reported_user_id") @db.Uuid
+  journeyId      String?      @map("journey_id") @db.Uuid
+  bookingId      String?      @map("booking_id") @db.Uuid
+  reason         String
+  details        String
+  status         ReportStatus @default(OPEN)
+  adminNotes     String?      @map("admin_notes")
+  resolvedById   String?      @map("resolved_by_id") @db.Uuid
+  resolvedAt     DateTime?    @map("resolved_at") @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reporter     User     @relation("ReportsSubmitted", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User?    @relation("ReportsReceived", fields: [reportedUserId], references: [id], onDelete: SetNull)
+  journey      Journey? @relation(fields: [journeyId], references: [id], onDelete: SetNull)
+  booking      Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  resolvedBy   User?    @relation("ReportsResolved", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("user_reports")
+}
+
+model Notification {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  type       String
+  titleKey   String   @map("title_key")
+  bodyParams Json?    @map("body_params")
+  isRead     Boolean  @default(false) @map("is_read")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
