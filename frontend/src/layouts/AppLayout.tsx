@@ -76,7 +76,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-[var(--header-height)] flex flex-wrap items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-6">
             <Link to="/" className="inline-flex items-center gap-2 focus-visible:outline-none">
-              <BrandLogo variant="solid" size="md" />
+              <BrandLogo variant="transparent" size="lg" />
             </Link>
             <nav className="hidden md:flex items-center gap-5 text-sm">{navLinks}</nav>
           </div>
