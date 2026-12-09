@@ -112,6 +112,7 @@ describe('MessageThreadPanel and Understand button', () => {
     );
 
     expect(await screen.findByText('Muraho, ndi ku irembo')).toBeInTheDocument();
+    expect(screen.queryByText('Live updates active')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Understand' }));
     expect(
       await screen.findByText(/Hello, how are you\? I am at the main gate\./)

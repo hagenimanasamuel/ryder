@@ -27,7 +27,7 @@ export function MessageThreadPanel({
   const { t, i18n } = useTranslation(['bookings', 'common']);
   const locale = (['en', 'rw', 'ar'].includes(i18n.language) ? i18n.language : 'en') as AppLocale;
   const { user } = useAuth();
-  const { lastEventTick, liveConnected, refreshCounts } = useRealtime();
+  const { lastEventTick, refreshCounts } = useRealtime();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [body, setBody] = useState('');
@@ -92,12 +92,6 @@ export function MessageThreadPanel({
         <div className="font-semibold text-sm text-[var(--color-text)]">
           {peerName || t('bookings:messages.title')}
         </div>
-        {liveConnected ? (
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-success)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--color-success)]" />
-            <span>{t('bookings:messages.liveConnected')}</span>
-          </span>
-        ) : null}
       </div>
 
       {errorMsg ? (
@@ -135,7 +129,9 @@ export function MessageThreadPanel({
                   {translated ? (
                     <div
                       className={`mt-2 pt-2 border-t text-xs ${
-                        isMine ? 'border-white/25 text-white/95' : 'border-[var(--color-border)] text-[var(--color-text)]'
+                        isMine
+                          ? 'border-white/25 text-white/95'
+                          : 'border-[var(--color-border)] text-[var(--color-text)]'
                       }`}
                     >
                       <span className="font-semibold">

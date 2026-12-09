@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import {
   Circle,
   MapContainer,
@@ -11,7 +13,15 @@ import {
 } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Crosshair, Layers, LocateFixed, Maximize2, Minimize2, Navigation } from 'lucide-react';
+import {
+  Crosshair,
+  Layers,
+  List,
+  LocateFixed,
+  Maximize2,
+  Minimize2,
+  Navigation,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Journey } from '../types/api.ts';
 import {
@@ -106,6 +116,7 @@ export function RwandaMap({
   const [tileError, setTileError] = useState(false);
   const [layerMode, setLayerMode] = useState<'street' | 'satellite'>('street');
   const [fullscreen, setFullscreen] = useState(false);
+  const [showFullscreenRides, setShowFullscreenRides] = useState(true);
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_RWANDA_CENTER);
   const [mapZoom, setMapZoom] = useState(DEFAULT_MAP_ZOOM);
   const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
@@ -115,6 +126,17 @@ export function RwandaMap({
     () => journeys.find((j) => j.id === selectedJourneyId) ?? null,
     [journeys, selectedJourneyId]
   );
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [fullscreen]);
 
   useEffect(() => {
     if (pickedCoords) {
@@ -178,16 +200,16 @@ export function RwandaMap({
     layerMode === 'satellite' ? config.satelliteAttribution : config.streetAttribution;
 
   const wrapperClass = fullscreen
-    ? 'fixed inset-0 z-50 bg-[var(--color-background)] flex flex-col'
+    ? 'fixed inset-0 z-[9999] bg-[var(--color-background)] flex flex-col'
     : 'ryder-panel overflow-hidden flex flex-col';
 
   const mapContainerHeight = fullscreen ? 'flex-1 min-h-0' : heightClassName;
 
-  return (
+  const mapElement = (
     <div className={wrapperClass}>
-      <div className="px-3.5 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-[var(--color-text)]">
+      <div className="px-3.5 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-background)] flex flex-wrap items-center justify-between gap-2 z-10">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-[var(--color-text)]">
             {t('rides:map.title')}
           </span>
           {roadRoute ? (
@@ -204,6 +226,19 @@ export function RwandaMap({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {fullscreen && journeys.length > 0 ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowFullscreenRides((v) => !v)}
+            >
+              <List className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {t('rides:discovery.title')} ({journeys.length})
+              </span>
+            </Button>
+          ) : null}
+
           {onRequestUserLocation ? (
             <Button variant="secondary" size="sm" onClick={onRequestUserLocation}>
               <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
@@ -232,7 +267,7 @@ export function RwandaMap({
           </Button>
 
           <Button
-            variant="secondary"
+            variant={fullscreen ? 'primary' : 'secondary'}
             size="sm"
             aria-label={
               fullscreen ? t('rides:map.fullscreenExit') : t('rides:map.fullscreenEnter')
@@ -240,7 +275,10 @@ export function RwandaMap({
             onClick={() => setFullscreen((v) => !v)}
           >
             {fullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <>
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('rides:map.fullscreenExit')}</span>
+              </>
             ) : (
               <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
             )}
@@ -260,7 +298,7 @@ export function RwandaMap({
         </div>
       ) : null}
 
-      <div className={`${mapContainerHeight} w-full relative z-0`}>
+      <div className={`${mapContainerHeight} w-full relative z-0 flex-1`}>
         <MapContainer
           center={DEFAULT_RWANDA_CENTER}
           zoom={DEFAULT_MAP_ZOOM}
@@ -380,7 +418,70 @@ export function RwandaMap({
             />
           ) : null}
         </MapContainer>
+
+        {fullscreen && showFullscreenRides && journeys.length > 0 ? (
+          <aside className="absolute top-3 start-3 bottom-3 w-[calc(100%-1.5rem)] sm:w-80 max-h-[45vh] sm:max-h-none z-[1000] bg-[var(--color-background)]/95 backdrop-blur-sm border border-[var(--color-border)] rounded-[var(--radius-lg)] shadow-lg flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--color-text)]">
+                {t('rides:discovery.resultsCount', { count: journeys.length })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowFullscreenRides(false)}
+                className="text-xs text-[var(--color-muted)] hover:text-[var(--color-text)] cursor-pointer"
+              >
+                {t('common:actions.close')}
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto divide-y divide-[var(--color-border)]">
+              {journeys.map((j) => {
+                const isSelected = j.id === selectedJourneyId;
+                return (
+                  <div
+                    key={j.id}
+                    onClick={() => onSelectJourney(j.id)}
+                    className={`p-3 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[var(--color-surface)] border-s-4 border-s-[var(--color-brand)]'
+                        : 'hover:bg-[var(--color-surface)]/60'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-xs font-semibold text-[var(--color-text)]">
+                        {j.areaName || j.originName} &rarr; {j.destinationName}
+                      </div>
+                      <div className="text-xs font-semibold text-[var(--color-brand)] shrink-0">
+                        {t('common:currency.rwf', {
+                          amount: formatRwf(j.pricePerSeatRwf, locale),
+                        })}
+                      </div>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[var(--color-muted)]">
+                      {j.driverProfile.user.fullName} |{' '}
+                      {t('rides:card.seatsAvailable', { count: j.availableSeats })}
+                    </div>
+                    <div className="mt-2 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Link
+                        to={`/rides/${j.id}`}
+                        onClick={() => setFullscreen(false)}
+                        className="text-[11px] font-medium text-[var(--color-brand)] hover:underline"
+                      >
+                        {t('rides:card.viewDetails')}
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        ) : null}
       </div>
     </div>
   );
+
+  if (fullscreen && typeof document !== 'undefined') {
+    return createPortal(mapElement, document.body);
+  }
+
+  return mapElement;
 }

@@ -142,8 +142,9 @@ describe('RideDiscoveryPage and protected routes', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('displays flexible area journeys with Verified badge, pickup radius, and Map controls', async () => {
+  it('displays flexible area journeys with Verified badge, pickup radius, and fullscreen Map controls', async () => {
     vi.stubGlobal('fetch', mockApiFetch([SAMPLE_JOURNEY]));
+    const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
@@ -157,6 +158,11 @@ describe('RideDiscoveryPage and protected routes', () => {
     expect(screen.getByText('3,500 RWF')).toBeInTheDocument();
     expect(screen.getByText('Map')).toBeInTheDocument();
     expect(screen.getByText('Satellite')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
+    expect(await screen.findByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument();
+    expect(screen.getAllByText('1 ride available').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Map')).toBeInTheDocument();
   });
 
   it('hides verification badge when driver is not verified on public listing', async () => {
