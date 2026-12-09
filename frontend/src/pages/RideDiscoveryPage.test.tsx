@@ -158,6 +158,8 @@ describe('RideDiscoveryPage and protected routes', () => {
     expect(screen.getByText('3,500 RWF')).toBeInTheDocument();
     expect(screen.getByText('Map')).toBeInTheDocument();
     expect(screen.getByText('Satellite')).toBeInTheDocument();
+    expect(document.querySelector('.leaflet-container')?.parentElement).toHaveClass('h-[360px]');
+    expect(document.querySelector('.leaflet-container')?.parentElement).not.toHaveClass('flex-1');
 
     await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(await screen.findByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument();

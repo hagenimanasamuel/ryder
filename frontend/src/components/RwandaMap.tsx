@@ -298,7 +298,7 @@ export function RwandaMap({
         </div>
       ) : null}
 
-      <div className={`${mapContainerHeight} w-full relative z-0 flex-1`}>
+      <div className={`${mapContainerHeight} w-full relative z-0`}>
         <MapContainer
           center={DEFAULT_RWANDA_CENTER}
           zoom={DEFAULT_MAP_ZOOM}
