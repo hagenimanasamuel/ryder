@@ -6,7 +6,7 @@ Permanent rules for developing, designing, testing, and maintaining Ryder. Consu
 - **Product**: Ryder — digital ride-sharing platform connecting passengers with private-car drivers who have available seats.
 - **Initial Market**: International students at INES-Ruhengeri, Musanze, Rwanda (expanding across Rwanda: Musanze, Kigali, Rubavu).
 - **Real Problems Addressed**: Long walks to car parks (50-60 min), time spent finding cars, language barriers (English, Kinyarwanda, Arabic), uncertainty about seats/prices/destinations, scams, driver delays, and *ikimenyane* (unfair allocation).
-- **Payments Policy (MVP)**: Do not claim Ryder processes online payments or calculate commissions unless explicitly configured. Clearly state direct passenger-driver payment arrangements in RWF.
+- **Payments Policy (MVP)**: Online Card/MoMo checkout runs in demonstration mode (creating real driver booking requests while informing the passenger that online payment processing is temporarily unavailable). Do not display "direct passenger-driver arrangements in RWF" or "Ryder does not process online payments" disclaimers across the UI.
 
 ## 2. Strict Root Directory Structure
 - Root (`ryder/`) may contain **only TWO** application folders:
@@ -20,7 +20,7 @@ Permanent rules for developing, designing, testing, and maintaining Ryder. Consu
   - `logo.png`: 2000x2000 transparent PNG, white wordmark `Ryder`.
   - `logo_bg.png`: 2000x2000 PNG, white wordmark `Ryder` on `#16284D` background.
   - Never recreate, redesign, recolor, crop, stretch, or replace the wordmark. Never invent a symbol or add decorative logo variants. Never translate the `Ryder` brand name.
-- **Brand Color**: Primary brand blue extracted from `logo_bg.png` is `#16284D` (`--color-brand: #16284D`).
+- **Header & Brand Color**: Top navigation header uses pure white (`#FFFFFF`) background with `logo_bg.png` (`#16284D` navy square with white `Ryder` wordmark). Primary brand blue (`--color-brand: #16284D`) is applied to primary buttons, active indicators, map pins/routes, and accents.
 - **Centralized Tokens** (`frontend/src/index.css`):
   - Define `--color-brand`, `--color-brand-foreground`, `--color-background`, `--color-surface`, `--color-text`, `--color-muted`, `--color-border`, `--font-family-sans`, radii, spacing, and shadows in one central CSS file.
   - Define `--font-family-sans` once and apply globally to `html, body, button, input, textarea, select`. Include clean Arabic font fallback (e.g., `"Inter", "Noto Sans Arabic", "Tahoma", sans-serif`). Never override font families in individual components.

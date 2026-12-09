@@ -2,34 +2,22 @@
 
 Independent Node.js + Express + TypeScript + Prisma + PostgreSQL REST API for Ryder.
 
-## Architecture
+## Automatic First-Run Setup
 
-Layered structure inside `src/`:
-- `routes/` - HTTP route definitions and auth/role/rate-limit middleware wiring
-- `controllers/` - Request parsing (Zod) and HTTP response formatting
-- `services/` - Business rules and domain validations
-- `repositories/` - Prisma queries and transactional PostgreSQL operations (`SELECT ... FOR UPDATE`)
-- `validators/` - Zod request schemas
-- `middleware/` - Authentication (`requireAuth`, `requireRole`), rate limiting, and centralized error handling
+When starting the server (`npm run dev` or `npm start`), `initializeDatabase()` automatically:
+1. Verifies PostgreSQL connectivity (`SELECT 1`).
+2. Applies pending Prisma migrations safely under a PostgreSQL advisory lock (when `AUTO_MIGRATE_ON_STARTUP=true`).
+3. Seeds reference locations when the `locations` table is empty (when `AUTO_SEED_ON_STARTUP=true`).
+4. Creates the initial `ADMIN` account using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` from `.env` if that user does not yet exist.
 
 ## Commands
 
 ```bash
 npm install
-npm run prisma:generate   # Generate Prisma Client
-npm run prisma:deploy     # Apply pending migrations safely
-npm run prisma:seed       # Seed Rwanda reference locations (INES-Ruhengeri, Musanze, Kigali, Rubavu)
-npm run dev               # Start API on http://localhost:4000
-npm run typecheck         # tsc --noEmit
-npm run lint              # ESLint
-npm test                  # Vitest + Supertest suite
-npm run build             # Compile TypeScript to dist/
-```
-
-## Bootstrapping the First Admin Account
-
-Admin accounts cannot be created via public registration. Create the first admin securely via environment variables:
-
-```bash
-ADMIN_EMAIL=admin@ryder.rw ADMIN_PASSWORD=replace_with_strong_password ADMIN_NAME="Ryder Admin" npm run admin:bootstrap
+npm run dev         # Start API on http://localhost:4000 (auto-migrates, seeds, and bootstraps admin)
+npm run typecheck   # tsc --noEmit
+npm run lint        # ESLint
+npm test            # Vitest + Supertest suite
+npm run build       # Compile TypeScript to dist/
+npm start           # Run compiled dist/server.js
 ```

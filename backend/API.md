@@ -6,10 +6,11 @@ All responses follow a uniform envelope:
 - Success: `{ "ok": true, "data": { ... }, "meta": { ... } }`
 - Error: `{ "ok": false, "error": { "code": "...", "message": "...", "details": ... } }`
 
-## Health
+## Health & Real-Time Events
 
 - `GET /api/health` - Liveness check
 - `GET /api/health/ready` - PostgreSQL connectivity check
+- `GET /api/events` - Authenticated Server-Sent Events stream (`message:new`, `booking:updated`, `verification:updated`)
 
 ## Authentication & Profile
 
@@ -21,9 +22,9 @@ All responses follow a uniform envelope:
 
 ## Locations & Public Ride Discovery
 
-- `GET /api/locations` - List Rwanda reference locations (INES-Ruhengeri default first)
-- `GET /api/journeys` - Search & filter `SCHEDULED` journeys (`originLocationId`, `destination`, `date` in `Africa/Kigali`, `minSeats`, `sort=soonest|cheapest`, `page`, `limit`)
-- `GET /api/journeys/:id` - View journey details, driver verification status, vehicle info, and direct RWF payment terms
+- `GET /api/locations` - List reference locations
+- `GET /api/journeys` - Search & filter available trips (`originLocationId`, `area`, `destination`, `date`, `minSeats`, `sort=soonest|cheapest`, `page`, `limit`), supporting flexible departures and pickup coverage ranges
+- `GET /api/journeys/:id` - View trip details, pickup range, driver info, and vehicle info
 
 ## Driver Operations (`DRIVER` or `ADMIN`)
 
@@ -33,20 +34,25 @@ All responses follow a uniform envelope:
 - `GET /api/driver/vehicles` - List driver vehicles
 - `POST /api/driver/vehicles` - Register a vehicle
 - `PATCH /api/driver/vehicles/:id` - Update or toggle active status on owned vehicle
-- `GET /api/driver/journeys` - List driver's journeys
-- `POST /api/journeys` - Publish a new journey
-- `PATCH /api/journeys/:id` - Edit a scheduled journey
-- `POST /api/journeys/:id/cancel` - Cancel a scheduled journey and its pending/confirmed bookings
-- `PATCH /api/journeys/:id/status` - Transition journey to `IN_PROGRESS` or `COMPLETED`
-- `GET /api/driver/bookings` - View passenger booking requests for driver's journeys
+- `GET /api/driver/journeys` - List driver's trips
+- `POST /api/journeys` - Publish a flexible or scheduled trip with area name and pickup radius (km)
+- `PATCH /api/journeys/:id` - Edit an available trip
+- `POST /api/journeys/:id/cancel` - Cancel a trip and its pending/confirmed bookings
+- `PATCH /api/journeys/:id/status` - Transition trip to `IN_PROGRESS` or `COMPLETED`
+- `GET /api/driver/bookings` - View passenger booking requests and shared pickup pins
 
-## Bookings & Reports (`requireAuth`)
+## Bookings, Messaging & Reports (`requireAuth`)
 
-- `POST /api/bookings` - Request seats on a journey (prevents booking own journey and checks availability under row lock)
+- `POST /api/bookings` - Request seats with optional shared pickup pin (`passengerPickupLat`, `passengerPickupLng`) and payment method (`MOMO`, `CARD`, `PAY_ON_MEET`)
 - `GET /api/bookings/me` - List authenticated passenger's bookings
-- `GET /api/bookings/:id` - View booking details (passenger, journey driver, or admin only)
+- `GET /api/bookings/:id` - View booking details
 - `POST /api/bookings/:id/respond` - Driver accepts or rejects a `PENDING` booking (`{ "action": "ACCEPT" | "REJECT" }`)
 - `POST /api/bookings/:id/cancel` - Passenger cancels a `PENDING` or `CONFIRMED` booking (restores seats if confirmed)
+- `GET /api/messages/threads` - List conversation threads with unread counts
+- `GET /api/messages/unread-count` - Get total unread messages count
+- `GET /api/messages/thread?journeyId=...&peerUserId=...` - Fetch thread messages and mark read
+- `POST /api/messages` - Send a message to driver or passenger
+- `POST /api/messages/:id/understand` - Translate a message into `targetLocale` (`en`, `rw`, `ar`)
 - `POST /api/reports` - Submit a safety or suspicious activity report
 - `GET /api/reports/me` - List reports submitted by current user
 
@@ -58,8 +64,8 @@ All responses follow a uniform envelope:
 - `GET /api/admin/verifications` - List driver profiles and verification submissions
 - `POST /api/admin/verifications/:driverProfileId/review` - Approve or reject driver verification
 - `GET /api/admin/vehicles` - List registered vehicles
-- `GET /api/admin/journeys` - List journeys
-- `POST /api/admin/journeys/:id/cancel` - Cancel a scheduled journey
+- `GET /api/admin/journeys` - List trips
+- `POST /api/admin/journeys/:id/cancel` - Cancel a scheduled trip
 - `GET /api/admin/bookings` - List bookings
 - `GET /api/admin/reports` - List user reports
 - `PATCH /api/admin/reports/:id` - Update report status (`IN_REVIEW`, `RESOLVED`, `DISMISSED`)

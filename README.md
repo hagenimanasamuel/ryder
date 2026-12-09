@@ -1,30 +1,31 @@
 # Ryder
 
-Ryder is a digital ride-sharing platform connecting passengers with private-car drivers who have available seats on planned journeys in Rwanda, starting with international students at INES-Ruhengeri in Musanze and routes across Musanze, Kigali, and Rubavu.
+Ryder connects passengers with private-car drivers who have available seats on flexible area trips and intercity routes, with real-time messaging, multilingual translation ("Understand"), and interactive road-route mapping.
 
 ## Project Structure
 
 This repository contains two independent application folders:
 
-- `frontend/` - React 19, Vite, TypeScript, Tailwind CSS, React Router, React Hook Form, Zod, `i18next` (`en`, `rw`, `ar` with RTL), and Leaflet interactive maps.
-- `backend/` - Node.js, Express, TypeScript, Prisma ORM, PostgreSQL, Zod, `bcryptjs`, `jsonwebtoken` (HTTP-only session cookies + bearer token support), and Vitest/Supertest tests.
+- `frontend/` - React 19, Vite, TypeScript, Tailwind CSS, React Router, React Hook Form, Zod, `i18next` (`en`, `rw`, `ar` with RTL), and Leaflet interactive maps with OSRM road routing, pickup boundaries, satellite/street toggle, and fullscreen mode.
+- `backend/` - Node.js, Express, TypeScript, Prisma ORM, PostgreSQL, Zod, `bcryptjs`, `jsonwebtoken` (HTTP-only session cookies + bearer token support), SSE real-time events, and Vitest/Supertest tests.
 
 ## Quick Start (Local Development)
 
-1. Configure and start PostgreSQL locally.
-2. Set up the backend:
-   - Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` and `JWT_SECRET`.
-   - From `backend/`:
-     - `npm install`
-     - `npm run prisma:generate`
-     - `npm run prisma:deploy`
-     - `npm run prisma:seed`
-     - `npm run dev`
-3. Set up the frontend:
-   - Copy `frontend/.env.example` to `frontend/.env` if overriding defaults.
-   - From `frontend/`:
-     - `npm install`
-     - `npm run dev`
+On first run, the backend automatically applies pending migrations (advisory-locked), seeds reference locations if empty, and creates the initial `ADMIN` account when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in `backend/.env`.
+
+1. Configure `backend/.env` (from `backend/.env.example`) with your PostgreSQL `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+2. Start the backend:
+   ```bash
+   cd backend
+   npm install
+   npm run dev
+   ```
+3. Start the frontend:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
 4. Open `http://localhost:5173`.
 
 ## Configuration Checklist
@@ -34,28 +35,19 @@ This repository contains two independent application folders:
   - `DATABASE_URL`: PostgreSQL connection string (for example `postgresql://postgres:<password>@localhost:5432/ryder_dev?schema=public`).
   - `JWT_SECRET`: Random secret string (minimum 16 characters; 32+ recommended).
   - `CORS_ORIGIN`: Frontend origin (`http://localhost:5173`).
-- Create the first administrator account using the CLI script (never hardcoded):
-  - `ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run admin:bootstrap` inside `backend/`.
+  - `AUTO_MIGRATE_ON_STARTUP=true` & `AUTO_SEED_ON_STARTUP=true`: Automatically initializes schema and reference locations on first run.
+  - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: Automatically creates the initial `ADMIN` user on startup if not found.
 
 ### 2. Required for Production
 - Managed PostgreSQL database with SSL (`DATABASE_URL` with `?sslmode=require`).
-- Strong `JWT_SECRET` (32+ random bytes).
-- `NODE_ENV=production`, `CORS_ORIGIN=https://your-frontend-domain`, `TRUST_PROXY=true` (if behind a reverse proxy/load balancer so secure cookies and rate limiters work properly).
-- Run `npm run prisma:deploy` during deployment before starting multiple server instances (keep `AUTO_MIGRATE_ON_STARTUP=false` in multi-worker setups).
+- Strong `JWT_SECRET` (32+ random bytes) and strong `ADMIN_PASSWORD`.
+- `NODE_ENV=production`, `CORS_ORIGIN=https://your-frontend-domain`, `TRUST_PROXY=true` (when behind a reverse proxy).
+- For multi-worker deployments, run `npm run prisma:deploy` in the release step and set `AUTO_MIGRATE_ON_STARTUP=false`.
 
 ### 3. Optional Integrations
-- `VITE_MAP_TILE_URL` and `VITE_MAP_ATTRIBUTION`: Override default public OpenStreetMap tiles (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`) with a commercial/dedicated OSM tile provider when scaling beyond OSM's free tile usage policy.
-- `VITE_ROUTING_URL`: Optional OSRM-compatible routing endpoint.
+- `TRANSLATE_API_URL`: Optional LibreTranslate-compatible endpoint for message translation (`POST /api/messages/:id/understand`); falls back to the built-in `en`/`rw`/`ar` phrase translator automatically when unset.
+- `VITE_MAP_TILE_URL`, `VITE_SATELLITE_TILE_URL`, `VITE_ROUTING_URL`: Override default OpenStreetMap, Esri Satellite, or OSRM routing endpoints.
 
 ### 4. Future Enhancements
-- Rwanda Phone OTP verification (SMS gateway such as Africa's Talking / MTN / Airtel). The `users` table already includes `phone` and `phone_verified`.
-- Transactional email notifications (SMTP / Resend / Postmark).
-- Online mobile money payment integration (the current MVP intentionally uses direct passenger-driver RWF arrangements without online payment processing or commission fees).
-
-## Documentation
-
-- [Frontend Guide](frontend/README.md)
-- [Backend Guide](backend/README.md)
-- [Database Architecture & Migrations](backend/DATABASE.md)
-- [REST API Reference](backend/API.md)
-- [Deployment Guide](backend/DEPLOYMENT.md)
+- Rwanda Phone OTP verification (SMS gateway such as Africa's Talking / MTN / Airtel).
+- Live Mobile Money (MoMo) and Card payment gateway settlement (currently demonstrated in checkout with a temporary unavailable notice while creating real driver booking requests).
