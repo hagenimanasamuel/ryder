@@ -1,8 +1,17 @@
 {
   "dashboard": {
-    "title": "لوحة السائق",
-    "subtitle": "إدارة ملف التوثيق والمركبات والرحلات وطلبات الركاب.",
-    "activeJourneys": "الرحلات المجدولة",
+    "title": "بوابة السائق",
+    "subtitle": "إدارة الرحلات وطلبات الركاب والرسائل والمركبات والتوثيق.",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "publish": "نشر رحلة",
+      "trips": "رحلاتي",
+      "requests": "الطلبات",
+      "messages": "الرسائل",
+      "vehicles": "المركبات",
+      "profile": "الملف والتوثيق"
+    },
+    "activeJourneys": "الرحلات المتاحة",
     "pendingRequests": "الطلبات المعلقة",
     "registeredVehicles": "المركبات المسجلة",
     "verificationLabel": "توثيق السائق"
@@ -37,13 +46,17 @@
     "myJourneysTitle": "رحلاتي",
     "editTitle": "تعديل الرحلة",
     "vehicle": "المركبة",
-    "origin": "منطقة الانطلاق",
-    "originCustom": "اسم نقطة الانطلاق",
-    "destination": "منطقة الوجهة",
-    "destinationCustom": "اسم الوجهة",
-    "pickupDescription": "نقطة الالتقاء الدقيقة",
-    "departureDate": "تاريخ المغادرة",
-    "departureTime": "وقت المغادرة (Africa/Kigali)",
+    "areaName": "منطقة الالتقاء / النطاق",
+    "areaPlaceholder": "مثال: منطقة موسانزي",
+    "origin": "مركز المنطقة",
+    "destination": "الوجهة",
+    "pickupDescription": "ملاحظة الالتقاء (اختياري)",
+    "pickupDescriptionPlaceholder": "معلم اختياري أو اتركه فارغاً للاستلام من أي مكان في النطاق",
+    "pickupRadiusKm": "نطاق الالتقاء المسموح ({{km}} كم)",
+    "pickCenterOnMap": "انقر على الخريطة لضبط مركز المنطقة",
+    "flexibleDeparture": "مغادرة مرنة (بدون تاريخ أو وقت ثابت)",
+    "departureDate": "تاريخ المغادرة (اختياري)",
+    "departureTime": "وقت المغادرة (اختياري)",
     "totalSeats": "المقاعد المتاحة للعرض",
     "pricePerSeatRwf": "السعر للمقعد (RWF)",
     "description": "ملاحظات الرحلة (اختياري)",
@@ -52,7 +65,7 @@
     "markInProgress": "بدء الرحلة",
     "markCompleted": "تعيين كمكتملة",
     "status": {
-      "SCHEDULED": "مجدولة",
+      "SCHEDULED": "متاحة",
       "IN_PROGRESS": "قيد التنفيذ",
       "COMPLETED": "مكتملة",
       "CANCELLED": "ملغاة"
@@ -64,6 +77,9 @@
     "accept": "قبول",
     "reject": "رفض",
     "passenger": "الراكب",
-    "seats": "المقاعد"
+    "seats": "المقاعد",
+    "pickupPinProvided": "شارك الراكب موقعه على الخريطة",
+    "withinRange": "ضمن نطاق الالتقاء",
+    "outsideRange": "خارج نطاق الالتقاء"
   }
 }

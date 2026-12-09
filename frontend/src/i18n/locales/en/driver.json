@@ -1,8 +1,17 @@
 {
   "dashboard": {
-    "title": "Driver dashboard",
-    "subtitle": "Manage your verification profile, vehicles, journeys, and passenger requests.",
-    "activeJourneys": "Scheduled journeys",
+    "title": "Driver portal",
+    "subtitle": "Manage trips, passenger requests, messages, vehicles, and verification.",
+    "tabs": {
+      "overview": "Overview",
+      "publish": "Publish trip",
+      "trips": "My trips",
+      "requests": "Requests",
+      "messages": "Messages",
+      "vehicles": "Vehicles",
+      "profile": "Profile & Verification"
+    },
+    "activeJourneys": "Active trips",
     "pendingRequests": "Pending requests",
     "registeredVehicles": "Registered vehicles",
     "verificationLabel": "Driver verification"
@@ -30,29 +39,33 @@
     "seatCapacity": "Passenger seat capacity",
     "active": "Active",
     "inactive": "Inactive",
-    "empty": "Add at least one active vehicle before publishing a journey."
+    "empty": "Add at least one active vehicle before publishing a trip."
   },
   "journeys": {
-    "publishTitle": "Publish a journey",
-    "myJourneysTitle": "My journeys",
-    "editTitle": "Edit journey",
+    "publishTitle": "Publish a trip",
+    "myJourneysTitle": "My trips",
+    "editTitle": "Edit trip",
     "vehicle": "Vehicle",
-    "origin": "Origin area",
-    "originCustom": "Origin name",
-    "destination": "Destination area",
-    "destinationCustom": "Destination name",
-    "pickupDescription": "Exact pickup point",
-    "departureDate": "Departure date",
-    "departureTime": "Departure time (Africa/Kigali)",
+    "areaName": "Pickup area / sub-region",
+    "areaPlaceholder": "Example: Musanze Sub",
+    "origin": "Area center",
+    "destination": "Destination",
+    "pickupDescription": "Pickup note (optional)",
+    "pickupDescriptionPlaceholder": "Optional landmark or leave blank for anywhere in range",
+    "pickupRadiusKm": "Allowed pickup range ({{km}} km)",
+    "pickCenterOnMap": "Click map to adjust area center",
+    "flexibleDeparture": "Flexible departure (no fixed date or time)",
+    "departureDate": "Departure date (optional)",
+    "departureTime": "Departure time (optional)",
     "totalSeats": "Available seats to offer",
     "pricePerSeatRwf": "Price per seat (RWF)",
-    "description": "Journey notes (optional)",
-    "publishButton": "Publish journey",
-    "cancelJourney": "Cancel journey",
-    "markInProgress": "Start journey",
+    "description": "Trip notes (optional)",
+    "publishButton": "Publish trip",
+    "cancelJourney": "Cancel trip",
+    "markInProgress": "Start trip",
     "markCompleted": "Mark completed",
     "status": {
-      "SCHEDULED": "Scheduled",
+      "SCHEDULED": "Available",
       "IN_PROGRESS": "In progress",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled"
@@ -64,6 +77,9 @@
     "accept": "Accept",
     "reject": "Reject",
     "passenger": "Passenger",
-    "seats": "Seats"
+    "seats": "Seats",
+    "pickupPinProvided": "Passenger shared pickup pin",
+    "withinRange": "Within pickup range",
+    "outsideRange": "Outside pickup range"
   }
 }

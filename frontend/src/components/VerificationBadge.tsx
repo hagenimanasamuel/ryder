@@ -3,8 +3,17 @@ import { useTranslation } from 'react-i18next';
 import type { DriverVerificationStatus } from '../types/api.ts';
 import { StatusBadge, type BadgeTone } from './ui/StatusBadge.tsx';
 
-export function VerificationBadge({ status }: { status: DriverVerificationStatus }) {
+interface VerificationBadgeProps {
+  status: DriverVerificationStatus;
+  hideIfUnverified?: boolean;
+}
+
+export function VerificationBadge({ status, hideIfUnverified = false }: VerificationBadgeProps) {
   const { t } = useTranslation('rides');
+
+  if (hideIfUnverified && status !== 'VERIFIED') {
+    return null;
+  }
 
   let tone: BadgeTone = 'neutral';
   let Icon = ShieldAlert;

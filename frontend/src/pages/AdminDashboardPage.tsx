@@ -8,6 +8,7 @@ import {
 } from '../services/adminService.ts';
 import type { Booking, Journey, UserReport, Vehicle } from '../types/api.ts';
 import type { AppLocale } from '../i18n/index.ts';
+import { useRealtime } from '../context/RealtimeContext.tsx';
 import { ApiError } from '../services/apiClient.ts';
 import { formatKigaliDateTime, formatRwf } from '../utils/format.ts';
 import { VerificationBadge } from '../components/VerificationBadge.tsx';
@@ -18,8 +19,9 @@ import { StatusBadge } from '../components/ui/StatusBadge.tsx';
 type AdminTab = 'users' | 'verifications' | 'vehicles' | 'journeys' | 'bookings' | 'reports';
 
 export function AdminDashboardPage() {
-  const { t, i18n } = useTranslation(['admin', 'common', 'driver', 'bookings']);
+  const { t, i18n } = useTranslation(['admin', 'common', 'driver', 'bookings', 'rides']);
   const locale = (i18n.language as AppLocale) || 'en';
+  const { lastEventTick } = useRealtime();
 
   const [tab, setTab] = useState<AdminTab>('verifications');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
@@ -60,9 +62,16 @@ export function AdminDashboardPage() {
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+  }, [loadData, lastEventTick]);
 
-  const tabs: AdminTab[] = ['verifications', 'users', 'vehicles', 'journeys', 'bookings', 'reports'];
+  const tabs: Array<{ key: AdminTab; count?: number }> = [
+    { key: 'verifications', count: overview?.pendingVerificationsCount },
+    { key: 'users', count: overview?.usersCount },
+    { key: 'vehicles', count: vehicles.length },
+    { key: 'journeys', count: overview?.scheduledJourneysCount },
+    { key: 'bookings', count: overview?.bookingsCount },
+    { key: 'reports', count: overview?.openReportsCount },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
@@ -76,7 +85,9 @@ export function AdminDashboardPage() {
       {overview ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="ryder-surface p-4">
-            <div className="text-xs text-[var(--color-muted)]">{t('admin:dashboard.usersCount')}</div>
+            <div className="text-xs text-[var(--color-muted)]">
+              {t('admin:dashboard.usersCount')}
+            </div>
             <div className="text-2xl font-semibold mt-1">{overview.usersCount}</div>
           </div>
           <div className="ryder-surface p-4">
@@ -101,20 +112,31 @@ export function AdminDashboardPage() {
       ) : null}
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
-        {tabs.map((key) => (
+        {tabs.map((item) => (
           <Button
-            key={key}
+            key={item.key}
             size="sm"
-            variant={tab === key ? 'primary' : 'secondary'}
-            onClick={() => setTab(key)}
+            variant={tab === item.key ? 'primary' : 'secondary'}
+            onClick={() => setTab(item.key)}
           >
-            {t(`admin:nav.${key}`)}
+            <span>{t(`admin:nav.${item.key}`)}</span>
+            {item.count !== undefined && item.count > 0 ? (
+              <span
+                className={`px-1.5 py-0.5 text-[11px] rounded-full ${
+                  tab === item.key
+                    ? 'bg-white text-[var(--color-brand)]'
+                    : 'bg-[var(--color-brand)] text-white'
+                }`}
+              >
+                {item.count}
+              </span>
+            ) : null}
           </Button>
         ))}
       </div>
 
       {tab === 'verifications' ? (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 ryder-animate-in">
           {verifications.length === 0 ? (
             <p className="text-sm text-[var(--color-muted)]">{t('admin:verifications.empty')}</p>
           ) : (
@@ -168,7 +190,7 @@ export function AdminDashboardPage() {
       ) : null}
 
       {tab === 'users' ? (
-        <section className="ryder-panel overflow-x-auto">
+        <section className="ryder-panel overflow-x-auto ryder-animate-in">
           <table className="w-full text-sm text-start">
             <thead className="bg-[var(--color-surface)] border-b border-[var(--color-border)] text-xs text-[var(--color-muted)]">
               <tr>
@@ -226,7 +248,7 @@ export function AdminDashboardPage() {
       ) : null}
 
       {tab === 'vehicles' ? (
-        <section className="ryder-panel overflow-x-auto">
+        <section className="ryder-panel overflow-x-auto ryder-animate-in">
           <table className="w-full text-sm">
             <thead className="bg-[var(--color-surface)] border-b border-[var(--color-border)] text-xs text-[var(--color-muted)]">
               <tr>
@@ -253,7 +275,7 @@ export function AdminDashboardPage() {
       ) : null}
 
       {tab === 'journeys' ? (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 ryder-animate-in">
           {journeys.map((j) => (
             <div
               key={j.id}
@@ -261,11 +283,14 @@ export function AdminDashboardPage() {
             >
               <div>
                 <div className="font-medium">
-                  {j.originName} &rarr; {j.destinationName}
+                  {j.areaName || j.originName} &rarr; {j.destinationName}
                 </div>
                 <div className="text-xs text-[var(--color-muted)]">
-                  {j.driverProfile.user.fullName} | {formatKigaliDateTime(j.departureAt, locale)} |{' '}
-                  {t('common:currency.rwf', { amount: formatRwf(j.pricePerSeatRwf, locale) })}
+                  {j.driverProfile.user.fullName} |{' '}
+                  {j.departureAt
+                    ? formatKigaliDateTime(j.departureAt, locale)
+                    : t('rides:card.flexibleDeparture')}{' '}
+                  | {t('common:currency.rwf', { amount: formatRwf(j.pricePerSeatRwf, locale) })}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -289,7 +314,7 @@ export function AdminDashboardPage() {
       ) : null}
 
       {tab === 'bookings' ? (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 ryder-animate-in">
           {bookings.map((b) => (
             <div
               key={b.id}
@@ -300,8 +325,11 @@ export function AdminDashboardPage() {
                   {b.passenger?.fullName} ({b.seatsRequested} seats)
                 </div>
                 <div className="text-xs text-[var(--color-muted)]">
-                  {b.journey ? `${b.journey.originName} -> ${b.journey.destinationName}` : b.journeyId}{' '}
-                  | {t('common:currency.rwf', { amount: formatRwf(b.totalPriceRwf, locale) })}
+                  {b.journey
+                    ? `${b.journey.areaName || b.journey.originName} -> ${b.journey.destinationName}`
+                    : b.journeyId}{' '}
+                  | {t('common:currency.rwf', { amount: formatRwf(b.totalPriceRwf, locale) })} |{' '}
+                  {b.paymentMethod}
                 </div>
               </div>
               <StatusBadge>{t(`bookings:status.${b.status}`)}</StatusBadge>
@@ -311,7 +339,7 @@ export function AdminDashboardPage() {
       ) : null}
 
       {tab === 'reports' ? (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 ryder-animate-in">
           {reports.length === 0 ? (
             <p className="text-sm text-[var(--color-muted)]">{t('admin:reports.empty')}</p>
           ) : (

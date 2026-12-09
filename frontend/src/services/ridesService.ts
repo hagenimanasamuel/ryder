@@ -4,6 +4,7 @@ import { apiRequest } from './apiClient.ts';
 export interface JourneyFilters {
   originLocationId?: string;
   destination?: string;
+  area?: string;
   date?: string;
   minSeats?: number;
   sort?: 'soonest' | 'cheapest';
@@ -24,6 +25,7 @@ export const ridesService = {
     const params = new URLSearchParams();
     if (filters.originLocationId) params.set('originLocationId', filters.originLocationId);
     if (filters.destination) params.set('destination', filters.destination);
+    if (filters.area) params.set('area', filters.area);
     if (filters.date) params.set('date', filters.date);
     if (filters.minSeats) params.set('minSeats', String(filters.minSeats));
     if (filters.sort) params.set('sort', filters.sort);

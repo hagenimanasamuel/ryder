@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../types/api.ts';
 import type { AppLocale } from '../i18n/index.ts';
+import { useRealtime } from '../context/RealtimeContext.tsx';
 import { bookingsService } from '../services/bookingsService.ts';
 import { ApiError } from '../services/apiClient.ts';
 import { formatKigaliDateTime, formatRwf } from '../utils/format.ts';
 import { bookingStatusTone } from './MyBookingsPage.tsx';
+import { MessageThreadPanel } from '../components/MessageThreadPanel.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { StatusBadge } from '../components/ui/StatusBadge.tsx';
@@ -16,6 +18,7 @@ export function BookingDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation(['bookings', 'common', 'rides']);
   const locale = (i18n.language as AppLocale) || 'en';
+  const { lastEventTick } = useRealtime();
 
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,14 +26,22 @@ export function BookingDetailsPage() {
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
+  const loadBooking = useCallback(async () => {
     if (!id) return;
-    bookingsService
-      .getById(id)
-      .then(setBooking)
-      .catch((err) => setErrorMsg(err instanceof ApiError ? err.message : t('common:errors.generic')))
-      .finally(() => setLoading(false));
+    try {
+      const data = await bookingsService.getById(id);
+      setBooking(data);
+      setErrorMsg(null);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : t('common:errors.generic'));
+    } finally {
+      setLoading(false);
+    }
   }, [id, t]);
+
+  useEffect(() => {
+    void loadBooking();
+  }, [loadBooking, lastEventTick]);
 
   const handleCancel = async () => {
     if (!booking) return;
@@ -68,7 +79,7 @@ export function BookingDetailsPage() {
   const canCancel = booking.status === 'PENDING' || booking.status === 'CONFIRMED';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <div>
         <Link
           to="/bookings"
@@ -108,10 +119,24 @@ export function BookingDetailsPage() {
             <div>
               <dt className="text-xs text-[var(--color-muted)]">{t('rides:card.departure')}</dt>
               <dd className="font-medium">
-                {formatKigaliDateTime(booking.journey.departureAt, locale)}
+                {booking.journey.departureAt
+                  ? formatKigaliDateTime(booking.journey.departureAt, locale)
+                  : t('rides:card.flexibleDeparture')}
               </dd>
             </div>
           ) : null}
+          <div>
+            <dt className="text-xs text-[var(--color-muted)]">
+              {t('bookings:details.paymentMethod')}
+            </dt>
+            <dd className="text-xs font-medium">{booking.paymentMethod}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--color-muted)]">
+              {t('bookings:details.paymentStatus')}
+            </dt>
+            <dd className="text-xs">{t(`bookings:paymentStatus.${booking.paymentStatus}`)}</dd>
+          </div>
           {booking.pickupNote ? (
             <div className="sm:col-span-2">
               <dt className="text-xs text-[var(--color-muted)]">
@@ -120,12 +145,6 @@ export function BookingDetailsPage() {
               <dd>{booking.pickupNote}</dd>
             </div>
           ) : null}
-          <div className="sm:col-span-2">
-            <dt className="text-xs text-[var(--color-muted)]">
-              {t('bookings:details.paymentArrangement')}
-            </dt>
-            <dd className="text-xs">{t('common:currency.directPaymentNote')}</dd>
-          </div>
           {booking.cancellationReason ? (
             <div className="sm:col-span-2">
               <dt className="text-xs text-[var(--color-muted)]">
@@ -156,6 +175,15 @@ export function BookingDetailsPage() {
           </div>
         ) : null}
       </section>
+
+      {booking.journey ? (
+        <MessageThreadPanel
+          journeyId={booking.journeyId}
+          bookingId={booking.id}
+          peerUserId={booking.journey.driverProfile.userId}
+          peerName={booking.journey.driverProfile.user.fullName}
+        />
+      ) : null}
     </div>
   );
 }

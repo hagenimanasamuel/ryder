@@ -1,20 +1,20 @@
 {
   "discovery": {
     "title": "Ingendo ziboneka",
-    "subtitle": "Ingendo ziva cyangwa zijya kuri INES-Ruhengeri, Musanze, Kigali, na Rubavu.",
-    "originLabel": "Aho urugendo ruhera",
-    "allOrigins": "Aho ari ho hose",
+    "subtitle": "Hura n'abashoferi bafite imyanya mu cyerekezo cyawe.",
+    "originLabel": "Agace / Aho bihera",
+    "allOrigins": "Agace ako ari ko kose",
     "destinationLabel": "Aho ujya",
-    "destinationPlaceholder": "Shakisha Kigali, Rubavu, Musanze...",
-    "dateLabel": "Itariki yo guhaguruka",
+    "destinationPlaceholder": "Shakisha aho ujya...",
+    "dateLabel": "Itariki (si itegeko)",
     "seatsLabel": "Imyanya ikenewe",
     "sortLabel": "Tondeka ku buryo",
-    "sortSoonest": "Izihaguruka mbere",
+    "sortSoonest": "Iziboneka vuba",
     "sortCheapest": "Igiciro gito mbere",
     "resultsCount_one": "Habonetse urugendo {{count}}",
     "resultsCount_other": "Habonetse ingendo {{count}}",
     "emptyTitle": "Nta rugendo ruhura n'ibyo ushakisha",
-    "emptyBody": "Gerageza guhindura aho ujya, gusiba itariki, cyangwa gushakira aho ari ho hose.",
+    "emptyBody": "Gerageza guhindura aho ujya, gusiba itariki, cyangwa gushakira hose.",
     "clearFilters": "Erekana ingendo zose",
     "loading": "Harimo gushakisha ingendo..."
   },
@@ -22,24 +22,37 @@
     "seatsAvailable_one": "Hasigaye umwanya {{count}}",
     "seatsAvailable_other": "Hasigaye imyanya {{count}}",
     "perSeat": "ku mwanya",
-    "pickupPoint": "Aho gufatira imodoka",
+    "pickupPoint": "Aho gufatira",
+    "pickupRange": "Agace ko gufatiramo: km {{km}}",
+    "flexibleDeparture": "Isaha yumvikanwaho",
     "departure": "Igihe cyo guhaguruka",
-    "viewDetails": "Reba ibisobanuro",
-    "selectOnMap": "Erekana ku ikarita"
+    "viewDetails": "Fata itike",
+    "selectOnMap": "Erekana ku ikarita",
+    "getDirections": "Inzira",
+    "messageDriver": "Andikira umushoferi"
   },
   "verification": {
-    "verified": "Umushoferi wemejwe",
+    "verified": "Yemejwe",
     "pending": "Bitegereje kwemezwa",
-    "unverified": "Umushoferi utaremezwa",
+    "unverified": "Ntiyemejwe",
     "rejected": "Kwemezwa kwanzwe"
   },
   "map": {
-    "title": "Ikarita y'ingendo mu Rwanda",
+    "title": "Ikarita",
     "loading": "Ikarita irimo gufungura...",
     "tileError": "Ikarita ntiyabashije gufungura neza. Ushobora gukomeza kureba urutonde rw'ingendo.",
-    "originMarker": "Aho bihera: {{name}}",
+    "originMarker": "Agace k'ibanze: {{name}}",
     "destinationMarker": "Aho bijya: {{name}}",
-    "resetView": "Garuka kuri Musanze / INES"
+    "userMarker": "Aho uherereye",
+    "pickupMarker": "Aho wahisemo gufatirwa",
+    "resetView": "Garuka hagati",
+    "streetView": "Umuhanda",
+    "satelliteView": "Satelite",
+    "fullscreenEnter": "Ikarita nini",
+    "fullscreenExit": "Funga ikarita nini",
+    "myLocation": "Aho ndi",
+    "directionsInfo": "Umuhanda: km {{km}} (iminota {{min}})",
+    "pickOnMapHint": "Kanda ku ikarita uhitemo aho uherereye"
   },
   "details": {
     "backToSearch": "Subira ku rutonde rw'ingendo",
@@ -50,9 +63,8 @@
     "plateNumber": "Pulaki y'imodoka",
     "vehicleColor": "Ibara",
     "seatCapacity": "Imyanya yose y'imodoka",
-    "paymentBoxTitle": "Uburyo bwo kwishyura",
     "ownJourneyNotice": "Ni wowe washyizeho uru rugendo; ntushobora gusaba umwanya mu rugendo rwawe.",
-    "loginToBook": "Injira kugira ngo usabe umwanya",
+    "loginToBook": "Injira kugira ngo ufate umwanya",
     "reportRide": "Menyesha ikibazo"
   }
 }

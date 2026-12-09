@@ -3,6 +3,7 @@
   "nav": {
     "discover": "Shaka urugendo",
     "myBookings": "Amatike yanjye",
+    "messages": "Ubutumwa",
     "driverPortal": "Urubuga rw'umushoferi",
     "adminPanel": "Ubuyobozi",
     "profile": "Umwirondoro",
@@ -32,18 +33,18 @@
     "retry": "Ongera ugerageze",
     "edit": "Hindura",
     "delete": "Siba",
-    "confirm": "Emeza"
+    "confirm": "Emeza",
+    "send": "Ohereza"
   },
   "location": {
-    "musanzeInes": "INES-Ruhengeri, Musanze",
+    "defaultReference": "Agace k'ibanze",
     "useMyLocation": "Koresha aho ndi",
     "permissionDenied": "Uburenganzira bwo kumenya aho uri bwanzwe. Hitamo aho uhera n'intoki.",
     "geolocationUnsupported": "Iki gikoresho ntigishobora kumenya aho uri. Hitamo aho uhera n'intoki.",
     "detecting": "Harimo gushakisha aho uri..."
   },
   "currency": {
-    "rwf": "{{amount}} RWF",
-    "directPaymentNote": "Kwishyura bikorwa hagati y'umugenzi n'umushoferi mu mafaranga y'u Rwanda (RWF). Ryder ntiyakira ubwishyu kuri murandasi."
+    "rwf": "{{amount}} RWF"
   },
   "errors": {
     "generic": "Habaye ikibazo. Ongera ugerageze.",
@@ -55,17 +56,16 @@
     "backHome": "Subira ku rugendo"
   },
   "footer": {
-    "tagline": "Gusangira ingendo i Musanze, Kigali, na Rubavu",
-    "paymentNotice": "Ubwishyu bwumvikanwaho hagati y'umugenzi n'umushoferi muri RWF"
+    "tagline": "Gusangira imyanya mu modoka bwite"
   },
   "static": {
     "aboutTitle": "Ibyerekeye Ryder",
-    "aboutBody": "Ryder ihuza abagenzi bo muri Musanze, INES-Ruhengeri, Kigali, na Rubavu n'abashoferi bafite imodoka zabo bwite zifite imyanya isigaye ku ngendo zabo. Abagenzi birinda urugendo rurerure bajya muri gare n'imbogamizi z'ururimi, abashoferi bakabona abagenzi ku buryo bworoshye kandi budaciye ku bakomisiyoneri.",
+    "aboutBody": "Ryder ihuza abagenzi n'abashoferi bafite imodoka zabo bwite zifite imyanya iboneka mu duce dutandukanye no hagati y'imijyi, hamwe n'ubutumwa bwihuse n'indimi zitandukanye.",
     "helpTitle": "Ubufasha",
-    "helpBody": "Ukeneye ubufasha ku itike, kwemeza umushoferi, cyangwa kumenyesha ikibazo? Koresha aho kumenyesha ikibazo kuri buri rugendo cyangwa itike, cyangwa urebe imiterere y'itike yawe muri Amatike yanjye.",
+    "helpBody": "Ukeneye ubufasha ku itike, kwemeza umushoferi, cyangwa kumenyesha ikibazo? Koresha aho kumenyesha ikibazo kuri buri rugendo cyangwa urebe Amatike yanjye n'Ubutumwa.",
     "privacyTitle": "Politiki y'ibanga",
-    "privacyBody": "Ryder ibika gusa amakuru ya konti, umwirondoro, imodoka, urugendo, n'itike akenewe mu guhuza ingendo. Aho uherereye hasabwa gusa iyo uhisemo gukoresha aho uri.",
+    "privacyBody": "Ryder ibika gusa amakuru ya konti, umwirondoro, imodoka, urugendo, ubutumwa, n'itike akenewe mu guhuza ingendo. Aho uherereye hasabwa gusa iyo uhisemo kuherekana.",
     "termsTitle": "Amabwiriza y'ikoreshwa",
-    "termsBody": "Abashoferi bafite inshingano yo gutanga amakuru y'ukuri ku rugendo, imyanya ihari, n'ibyangombwa byo gutwara. Abagenzi n'abashoferi bumvikana ku buryo bwo kwishyura muri RWF bahuye."
+    "termsBody": "Abashoferi bafite inshingano yo gutanga amakuru y'ukuri ku rugendo, agace ko gufatiramo abagenzi, imyanya ihari, n'ibyangombwa byo gutwara."
   }
 }

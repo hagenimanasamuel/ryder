@@ -1,4 +1,4 @@
-import type { Booking, UserReport } from '../types/api.ts';
+import type { Booking, PaymentMethod, UserReport } from '../types/api.ts';
 import { apiRequest } from './apiClient.ts';
 
 export const bookingsService = {
@@ -21,6 +21,9 @@ export const bookingsService = {
     journeyId: string;
     seatsRequested: number;
     pickupNote?: string;
+    passengerPickupLat?: number | null;
+    passengerPickupLng?: number | null;
+    paymentMethod?: PaymentMethod;
   }): Promise<Booking> {
     const { data } = await apiRequest<{ booking: Booking }>('/bookings', {
       method: 'POST',

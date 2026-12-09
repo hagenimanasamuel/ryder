@@ -1,17 +1,27 @@
 {
   "title": "Amatike yanjye",
-  "subtitle": "Kurikirana ubusabe bwawe bw'imyanya n'ingendo ziri imbere.",
+  "subtitle": "Kurikirana ubusabe bwawe bw'imyanya, ubutumwa, n'ingendo.",
   "emptyTitle": "Nta matike urasaba",
-  "emptyBody": "Shaka urugendo ruboneka ku ikarita kugira ngo usabe umwanya.",
+  "emptyBody": "Shaka urugendo ruboneka ku ikarita kugira ngo ufate umwanya.",
   "requestForm": {
-    "title": "Saba imyanya",
+    "title": "Fata imyanya",
     "seatsLabel": "Umubare w'imyanya",
-    "pickupNoteLabel": "Icyitonderwa ku mushoferi aho agufatira (si itegeko)",
-    "pickupNotePlaceholder": "Urugero: Ntegereje ku irembo rikuru rya INES",
-    "estimatedTotal": "Igiteranyo cyo kwishyura mu buryo buziguye",
-    "submit": "Ohereza ubusabe",
-    "submitting": "Birimo koherezwa...",
-    "success": "Ubusabe bwoherejwe. Tegereza ko umushoferi abyemeza."
+    "pickupNoteLabel": "Umushoferi yagufatira hehe? (si itegeko)",
+    "pickupNotePlaceholder": "Sobanura aho uherereye",
+    "shareLocation": "Sangira aho ndi ku ikarita",
+    "pinSelected": "Aho gufatirwa hatoranyijwe ({{lat}}, {{lng}})",
+    "withinRange": "Biri mu gace k'umushoferi (km {{km}})",
+    "outsideRange": "Birenze km {{km}} (umushoferi ashobora kubyemera)",
+    "paymentMethodLabel": "Uburyo bwo kwishyura",
+    "paymentMomo": "Mobile Money (MoMo)",
+    "paymentCard": "Ikarita ya banki (Card)",
+    "paymentPayOnMeet": "Kuvugana n'umushoferi",
+    "estimatedTotal": "Igiteranyo",
+    "proceedPay": "Ishyura & Fata itike ({{amount}} RWF)",
+    "submit": "Fata imyanya",
+    "submitting": "Birimo gutunganywa...",
+    "demoPaymentDown": "Kwishyura kuri murandasi ukoresheje MoMo cyangwa Ikarita ntibirimo gukora muri iki gihe cy'igerageza. Ubusabe bwawe bw'itike bwoherejwe ku mushoferi.",
+    "success": "Ubusabe bwoherejwe ku mushoferi."
   },
   "status": {
     "PENDING": "Bitegereje",
@@ -20,17 +30,36 @@
     "CANCELLED": "Byahagaritswe",
     "COMPLETED": "Byarangiye"
   },
+  "paymentStatus": {
+    "DEMO_UNAVAILABLE": "Ubwishyu bwo kuri murandasi ntibukora ubu (itike yoherejwe)",
+    "PENDING": "Bitegereje",
+    "PAID": "Byishyuwe"
+  },
   "details": {
     "title": "Ibisobanuro by'itike",
     "bookingId": "Numero y'itike",
     "seatsRequested": "Imyanya yasabwe",
-    "totalPrice": "Igiteranyo cyumvikanyweho",
+    "totalPrice": "Igiteranyo",
     "pickupNote": "Aho gufatira",
-    "paymentArrangement": "Uburyo bwo kwishyura",
+    "paymentMethod": "Uburyo bwo kwishyura",
+    "paymentStatus": "Imiterere y'ubwishyu",
     "cancellationReason": "Impamvu yo guhagarika",
     "cancelAction": "Hagarika itike",
     "cancelConfirmPlaceholder": "Impamvu yo guhagarika (si itegeko)",
     "cancelRuleNote": "Guhagarika itike yemejwe bisubiza iyo myanya ku rugendo."
+  },
+  "messages": {
+    "title": "Ubutumwa",
+    "subtitle": "Vugana n'abashoferi n'abagenzi ako kanya.",
+    "noThreads": "Nta biganiro biratangira. Fungura urugendo cyangwa itike kugira ngo wohereze ubutumwa.",
+    "placeholder": "Andika ubutumwa...",
+    "send": "Ohereza",
+    "understand": "Sobanukirwa",
+    "translating": "Harimo gusemura...",
+    "translatedLabel": "Byasemuwe",
+    "originalLabel": "Umwimerere",
+    "liveConnected": "Amakuru mashya ahita aza",
+    "selectThread": "Hitamo ikiganiro"
   },
   "report": {
     "title": "Menyesha igikorwa giteye impungenge",

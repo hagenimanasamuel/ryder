@@ -6,6 +6,7 @@ import type { Journey, ReferenceLocation } from '../types/api.ts';
 import { ridesService } from '../services/ridesService.ts';
 import { ApiError } from '../services/apiClient.ts';
 import { DEFAULT_RWANDA_CENTER } from '../services/mapProvider.ts';
+import { useRealtime } from '../context/RealtimeContext.tsx';
 import { RideCard } from '../components/RideCard.tsx';
 import { RwandaMap } from '../components/RwandaMap.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
@@ -34,6 +35,7 @@ function nearestLocationId(
 export function RideDiscoveryPage() {
   const { t } = useTranslation(['rides', 'common']);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { lastEventTick } = useRealtime();
 
   const [locations, setLocations] = useState<ReferenceLocation[]>([]);
   const [journeys, setJourneys] = useState<Journey[]>([]);
@@ -43,6 +45,7 @@ export function RideDiscoveryPage() {
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
   const [detectingGeo, setDetectingGeo] = useState(false);
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
+  const [directionsOrigin, setDirectionsOrigin] = useState<[number, number] | null>(null);
   const [selectedJourneyId, setSelectedJourneyId] = useState<string | null>(null);
 
   const [originLocationId, setOriginLocationId] = useState(
@@ -102,9 +105,8 @@ export function RideDiscoveryPage() {
 
   useEffect(() => {
     void fetchJourneys();
-    // Initial load based on URL params
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lastEventTick]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -125,6 +127,7 @@ export function RideDiscoveryPage() {
     setMinSeats('1');
     setSort('soonest');
     setGeoMessage(null);
+    setDirectionsOrigin(null);
     setSearchParams({}, { replace: true });
     void fetchJourneys({
       originLocationId: '',
@@ -165,6 +168,15 @@ export function RideDiscoveryPage() {
       },
       { enableHighAccuracy: false, timeout: 8000 }
     );
+  };
+
+  const handleDirections = (journey: Journey) => {
+    setSelectedJourneyId(journey.id);
+    if (userCoords) {
+      setDirectionsOrigin(userCoords);
+    } else {
+      setDirectionsOrigin(DEFAULT_RWANDA_CENTER);
+    }
   };
 
   return (
@@ -333,6 +345,7 @@ export function RideDiscoveryPage() {
                   journey={journey}
                   selected={journey.id === selectedJourneyId}
                   onSelect={setSelectedJourneyId}
+                  onDirections={handleDirections}
                 />
               ))}
             </div>
@@ -345,6 +358,8 @@ export function RideDiscoveryPage() {
             selectedJourneyId={selectedJourneyId}
             onSelectJourney={setSelectedJourneyId}
             userCoords={userCoords}
+            onRequestUserLocation={handleUseMyLocation}
+            directionsOrigin={directionsOrigin}
           />
         </section>
       </div>

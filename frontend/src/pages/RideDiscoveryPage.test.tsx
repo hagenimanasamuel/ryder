@@ -34,18 +34,21 @@ const SAMPLE_JOURNEY = {
   vehicleId: 'veh-1',
   originLocationId: 'loc-ines',
   destinationLocationId: 'loc-kigali',
+  areaName: 'Musanze Sub',
   originName: 'INES-Ruhengeri Campus',
   originLat: -1.4998,
   originLng: 29.6088,
   destinationName: 'Kigali Nyabugogo',
   destinationLat: -1.9397,
   destinationLng: 30.0445,
-  pickupDescription: 'Main Gate',
-  departureAt: '2026-12-10T08:00:00.000Z',
+  pickupDescription: null,
+  pickupRadiusKm: 6,
+  isFlexibleDeparture: true,
+  departureAt: null,
   totalSeats: 3,
   availableSeats: 2,
   pricePerSeatRwf: 3500,
-  description: 'Direct morning ride',
+  description: 'Flexible departure within Musanze Sub',
   status: 'SCHEDULED',
   cancelledReason: null,
   driverProfile: {
@@ -73,6 +76,28 @@ const SAMPLE_JOURNEY = {
 
 function mockApiFetch(journeys: unknown[]) {
   return vi.fn().mockImplementation(async (url: string) => {
+    if (url.includes('router.project-osrm.org')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({
+          routes: [
+            {
+              distance: 94200,
+              duration: 5400,
+              geometry: {
+                coordinates: [
+                  [29.6088, -1.4998],
+                  [29.8, -1.7],
+                  [30.0445, -1.9397],
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    }
     if (url.includes('/auth/me')) {
       return {
         ok: false,
@@ -117,7 +142,7 @@ describe('RideDiscoveryPage and protected routes', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('displays available journeys with verified badge and RWF pricing', async () => {
+  it('displays flexible area journeys with Verified badge, pickup radius, and Map controls', async () => {
     vi.stubGlobal('fetch', mockApiFetch([SAMPLE_JOURNEY]));
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -125,10 +150,34 @@ describe('RideDiscoveryPage and protected routes', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText(/INES-Ruhengeri Campus → Kigali Nyabugogo/)).toBeInTheDocument();
-    expect(screen.getByText('Verified driver')).toBeInTheDocument();
+    expect(await screen.findByText(/Musanze Sub → Kigali Nyabugogo/)).toBeInTheDocument();
+    expect(screen.getByText('Verified')).toBeInTheDocument();
+    expect(screen.getByText('Flexible departure')).toBeInTheDocument();
+    expect(screen.getByText('Pickup range: 6 km radius')).toBeInTheDocument();
     expect(screen.getByText('3,500 RWF')).toBeInTheDocument();
-    expect(screen.getByText('Rwanda ride map')).toBeInTheDocument();
+    expect(screen.getByText('Map')).toBeInTheDocument();
+    expect(screen.getByText('Satellite')).toBeInTheDocument();
+  });
+
+  it('hides verification badge when driver is not verified on public listing', async () => {
+    const unverifiedJourney = {
+      ...SAMPLE_JOURNEY,
+      id: 'jrn-2',
+      driverProfile: {
+        ...SAMPLE_JOURNEY.driverProfile,
+        verificationStatus: 'PENDING',
+      },
+    };
+    vi.stubGlobal('fetch', mockApiFetch([unverifiedJourney]));
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Musanze Sub → Kigali Nyabugogo/)).toBeInTheDocument();
+    expect(screen.queryByText('Verification pending')).not.toBeInTheDocument();
+    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
   });
 
   it('displays empty state when no journeys match and handles geolocation denial gracefully', async () => {

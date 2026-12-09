@@ -5,6 +5,8 @@ export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 export type DriverVerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 export type JourneyStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED' | 'COMPLETED';
+export type PaymentMethod = 'CARD' | 'MOMO' | 'PAY_ON_MEET';
+export type PaymentStatus = 'DEMO_UNAVAILABLE' | 'PENDING' | 'PAID';
 export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
 
 export interface PassengerProfile {
@@ -70,14 +72,17 @@ export interface Journey {
   vehicleId: string;
   originLocationId: string | null;
   destinationLocationId: string | null;
+  areaName: string | null;
   originName: string;
   originLat: number;
   originLng: number;
   destinationName: string;
   destinationLat: number;
   destinationLng: number;
-  pickupDescription: string;
-  departureAt: string;
+  pickupDescription: string | null;
+  pickupRadiusKm: number;
+  isFlexibleDeparture: boolean;
+  departureAt: string | null;
   totalSeats: number;
   availableSeats: number;
   pricePerSeatRwf: number;
@@ -114,7 +119,12 @@ export interface Booking {
   seatsRequested: number;
   totalPriceRwf: number;
   pickupNote: string | null;
-  paymentArrangementNote: string;
+  passengerPickupLat: number | null;
+  passengerPickupLng: number | null;
+  withinPickupRadius: boolean | null;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  paymentArrangementNote: string | null;
   status: BookingStatus;
   respondedAt: string | null;
   cancelledAt: string | null;
@@ -127,6 +137,63 @@ export interface Booking {
     email: string;
     phone: string | null;
   };
+}
+
+export interface ChatMessage {
+  id: string;
+  journeyId: string;
+  bookingId: string | null;
+  senderId: string;
+  recipientId: string;
+  body: string;
+  sourceLocale: AppLocale;
+  readAt: string | null;
+  createdAt: string;
+  sender: {
+    id: string;
+    fullName: string;
+    preferredLocale: AppLocale;
+    role: UserRole;
+  };
+  recipient: {
+    id: string;
+    fullName: string;
+    preferredLocale: AppLocale;
+    role: UserRole;
+  };
+  journey: {
+    id: string;
+    originName: string;
+    destinationName: string;
+    areaName: string | null;
+  };
+}
+
+export interface MessageThreadSummary {
+  journeyId: string;
+  journey: {
+    id: string;
+    originName: string;
+    destinationName: string;
+    areaName: string | null;
+  };
+  peerUser: {
+    id: string;
+    fullName: string;
+    preferredLocale: AppLocale;
+    role: UserRole;
+  };
+  lastMessage: ChatMessage;
+  unreadCount: number;
+}
+
+export interface MessageTranslation {
+  messageId: string;
+  originalText: string;
+  sourceLocale: AppLocale;
+  targetLocale: AppLocale;
+  translatedText: string;
+  provider: 'external' | 'built-in';
 }
 
 export interface UserReport {

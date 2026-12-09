@@ -1,27 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Booking, Journey, ReferenceLocation, Vehicle } from '../types/api.ts';
+import type {
+  Booking,
+  Journey,
+  MessageThreadSummary,
+  ReferenceLocation,
+  Vehicle,
+} from '../types/api.ts';
 import type { AppLocale } from '../i18n/index.ts';
+import { useRealtime } from '../context/RealtimeContext.tsx';
 import { driverService, type DriverProfileResponse } from '../services/driverService.ts';
 import { bookingsService } from '../services/bookingsService.ts';
 import { ridesService } from '../services/ridesService.ts';
+import { messagesService } from '../services/messagesService.ts';
 import { ApiError } from '../services/apiClient.ts';
 import { formatKigaliDateTime, formatRwf } from '../utils/format.ts';
 import { VerificationBadge } from '../components/VerificationBadge.tsx';
+import { RwandaMap } from '../components/RwandaMap.tsx';
+import { MessageThreadPanel } from '../components/MessageThreadPanel.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { FormField } from '../components/ui/FormField.tsx';
 import { StatusBadge } from '../components/ui/StatusBadge.tsx';
 import { bookingStatusTone } from './MyBookingsPage.tsx';
 
+type DriverTab =
+  | 'overview'
+  | 'publish'
+  | 'trips'
+  | 'requests'
+  | 'messages'
+  | 'vehicles'
+  | 'profile';
+
 export function DriverDashboardPage() {
   const { t, i18n } = useTranslation(['driver', 'common', 'bookings', 'rides']);
   const locale = (i18n.language as AppLocale) || 'en';
+  const { lastEventTick, unreadMessages } = useRealtime();
 
+  const [tab, setTab] = useState<DriverTab>('overview');
   const [profile, setProfile] = useState<DriverProfileResponse | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [journeys, setJourneys] = useState<Array<Journey & { bookingCount?: number }>>([]);
   const [requests, setRequests] = useState<Booking[]>([]);
+  const [threads, setThreads] = useState<MessageThreadSummary[]>([]);
+  const [selectedThreadKey, setSelectedThreadKey] = useState<string | null>(null);
   const [locations, setLocations] = useState<ReferenceLocation[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -43,11 +66,15 @@ export function DriverDashboardPage() {
   const [plateNumber, setPlateNumber] = useState('');
   const [seatCapacity, setSeatCapacity] = useState('4');
 
-  // Journey form state
+  // Flexible trip publishing state
   const [vehicleId, setVehicleId] = useState('');
   const [originLocationId, setOriginLocationId] = useState('');
   const [destinationLocationId, setDestinationLocationId] = useState('');
+  const [areaName, setAreaName] = useState('');
+  const [pickedCenter, setPickedCenter] = useState<[number, number] | null>(null);
+  const [pickupRadiusKm, setPickupRadiusKm] = useState(5);
   const [pickupDescription, setPickupDescription] = useState('');
+  const [isFlexibleDeparture, setIsFlexibleDeparture] = useState(true);
   const [departureDate, setDepartureDate] = useState('');
   const [departureTime, setDepartureTime] = useState('08:00');
   const [totalSeats, setTotalSeats] = useState('3');
@@ -55,22 +82,22 @@ export function DriverDashboardPage() {
   const [journeyDescription, setJourneyDescription] = useState('');
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
     try {
-      const [prof, vehs, myJourneys, reqs, locs] = await Promise.all([
+      const [prof, vehs, myJourneys, reqs, locs, msgThreads] = await Promise.all([
         driverService.getProfile(),
         driverService.listVehicles(),
         driverService.listMyJourneys(),
         bookingsService.listDriverRequests(),
         ridesService.listLocations(),
+        messagesService.listThreads(),
       ]);
       setProfile(prof);
       if (prof) {
-        setLicenseNumber(prof.licenseNumber);
-        setLicenseExpiry(prof.licenseExpiry.slice(0, 10));
-        setNationalIdLast4(prof.nationalIdLast4 ?? '');
-        setLanguagesSpoken(prof.languagesSpoken.join(', '));
-        setBio(prof.bio ?? '');
+        setLicenseNumber((prev) => prev || prof.licenseNumber);
+        setLicenseExpiry((prev) => prev || prof.licenseExpiry.slice(0, 10));
+        setNationalIdLast4((prev) => prev || (prof.nationalIdLast4 ?? ''));
+        setLanguagesSpoken((prev) => prev || prof.languagesSpoken.join(', '));
+        setBio((prev) => prev || (prof.bio ?? ''));
       }
       setVehicles(vehs);
       if (vehs[0] && !vehicleId) {
@@ -79,9 +106,15 @@ export function DriverDashboardPage() {
       setJourneys(myJourneys);
       setRequests(reqs);
       setLocations(locs);
+      setThreads(msgThreads);
+      if (msgThreads[0] && !selectedThreadKey) {
+        setSelectedThreadKey(`${msgThreads[0].journeyId}:${msgThreads[0].peerUser.id}`);
+      }
       if (locs.length > 0 && !originLocationId) {
         const def = locs.find((l) => l.isDefaultReference) ?? locs[0];
         setOriginLocationId(def.id);
+        setAreaName((prev) => prev || def.district);
+        setPickedCenter((prev) => prev || [def.latitude, def.longitude]);
         const kigali = locs.find((l) => l.slug.includes('kigali')) ?? locs[locs.length - 1];
         if (kigali) setDestinationLocationId(kigali.id);
       }
@@ -90,12 +123,12 @@ export function DriverDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [originLocationId, t, vehicleId]);
+  }, [originLocationId, selectedThreadKey, t, vehicleId]);
 
   useEffect(() => {
     void loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lastEventTick]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,12 +193,20 @@ export function DriverDashboardPage() {
     setFeedback(null);
     setErrorMsg(null);
     try {
-      const departureIso = new Date(`${departureDate}T${departureTime}:00+02:00`).toISOString();
+      let departureIso: string | null = null;
+      if (!isFlexibleDeparture && departureDate) {
+        departureIso = new Date(`${departureDate}T${departureTime || '08:00'}:00+02:00`).toISOString();
+      }
       await driverService.publishJourney({
         vehicleId,
         originLocationId: originLocationId || null,
         destinationLocationId: destinationLocationId || null,
-        pickupDescription,
+        areaName: areaName.trim() || null,
+        originLat: pickedCenter?.[0],
+        originLng: pickedCenter?.[1],
+        pickupDescription: pickupDescription.trim() || null,
+        pickupRadiusKm,
+        isFlexibleDeparture,
         departureAt: departureIso,
         totalSeats: Number(totalSeats),
         pricePerSeatRwf: Number(pricePerSeatRwf),
@@ -173,6 +214,8 @@ export function DriverDashboardPage() {
       });
       setPickupDescription('');
       setJourneyDescription('');
+      setFeedback(t('driver:journeys.publishButton'));
+      setTab('trips');
       await loadAll();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : t('common:errors.generic'));
@@ -201,8 +244,21 @@ export function DriverDashboardPage() {
   const scheduledCount = journeys.filter((j) => j.status === 'SCHEDULED').length;
   const pendingReqsCount = requests.filter((r) => r.status === 'PENDING').length;
 
+  const tabs: Array<{ key: DriverTab; label: string; count?: number }> = [
+    { key: 'overview', label: t('driver:dashboard.tabs.overview') },
+    { key: 'publish', label: t('driver:dashboard.tabs.publish') },
+    { key: 'trips', label: t('driver:dashboard.tabs.trips'), count: scheduledCount },
+    { key: 'requests', label: t('driver:dashboard.tabs.requests'), count: pendingReqsCount },
+    { key: 'messages', label: t('driver:dashboard.tabs.messages'), count: unreadMessages },
+    { key: 'vehicles', label: t('driver:dashboard.tabs.vehicles'), count: vehicles.length },
+    { key: 'profile', label: t('driver:dashboard.tabs.profile') },
+  ];
+
+  const activeThread =
+    threads.find((th) => `${th.journeyId}:${th.peerUser.id}` === selectedThreadKey) ?? null;
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{t('driver:dashboard.title')}</h1>
@@ -211,32 +267,74 @@ export function DriverDashboardPage() {
         <VerificationBadge status={profile?.verificationStatus ?? 'UNVERIFIED'} />
       </div>
 
+      <nav className="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
+        {tabs.map((item) => (
+          <Button
+            key={item.key}
+            size="sm"
+            variant={tab === item.key ? 'primary' : 'secondary'}
+            onClick={() => setTab(item.key)}
+          >
+            <span>{item.label}</span>
+            {item.count !== undefined && item.count > 0 ? (
+              <span
+                className={`px-1.5 py-0.5 text-[11px] rounded-full ${
+                  tab === item.key
+                    ? 'bg-white text-[var(--color-brand)]'
+                    : 'bg-[var(--color-brand)] text-white'
+                }`}
+              >
+                {item.count}
+              </span>
+            ) : null}
+          </Button>
+        ))}
+      </nav>
+
       {feedback ? <Alert tone="success">{feedback}</Alert> : null}
       {errorMsg ? <Alert tone="danger">{errorMsg}</Alert> : null}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="ryder-surface p-4">
-          <div className="text-xs text-[var(--color-muted)]">
-            {t('driver:dashboard.activeJourneys')}
+      {tab === 'overview' ? (
+        <div className="flex flex-col gap-5 ryder-animate-in">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="ryder-surface p-4">
+              <div className="text-xs text-[var(--color-muted)]">
+                {t('driver:dashboard.activeJourneys')}
+              </div>
+              <div className="text-2xl font-semibold mt-1">{scheduledCount}</div>
+            </div>
+            <div className="ryder-surface p-4">
+              <div className="text-xs text-[var(--color-muted)]">
+                {t('driver:dashboard.pendingRequests')}
+              </div>
+              <div className="text-2xl font-semibold mt-1">{pendingReqsCount}</div>
+            </div>
+            <div className="ryder-surface p-4">
+              <div className="text-xs text-[var(--color-muted)]">
+                {t('driver:dashboard.registeredVehicles')}
+              </div>
+              <div className="text-2xl font-semibold mt-1">{vehicles.length}</div>
+            </div>
           </div>
-          <div className="text-2xl font-semibold mt-1">{scheduledCount}</div>
-        </div>
-        <div className="ryder-surface p-4">
-          <div className="text-xs text-[var(--color-muted)]">
-            {t('driver:dashboard.pendingRequests')}
-          </div>
-          <div className="text-2xl font-semibold mt-1">{pendingReqsCount}</div>
-        </div>
-        <div className="ryder-surface p-4">
-          <div className="text-xs text-[var(--color-muted)]">
-            {t('driver:dashboard.registeredVehicles')}
-          </div>
-          <div className="text-2xl font-semibold mt-1">{vehicles.length}</div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <section className="ryder-panel p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => setTab('publish')}>{t('driver:dashboard.tabs.publish')}</Button>
+            {!profile ? (
+              <Button variant="secondary" onClick={() => setTab('profile')}>
+                {t('driver:dashboard.tabs.profile')}
+              </Button>
+            ) : null}
+            {vehicles.length === 0 ? (
+              <Button variant="secondary" onClick={() => setTab('vehicles')}>
+                {t('driver:dashboard.tabs.vehicles')}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'profile' ? (
+        <section className="ryder-panel p-5 flex flex-col gap-4 max-w-2xl ryder-animate-in">
           <h2 className="text-base font-semibold">{t('driver:profile.title')}</h2>
           {(!profile || profile.verificationStatus !== 'VERIFIED') && (
             <Alert tone="warning">{t('driver:profile.unverifiedWarning')}</Alert>
@@ -312,8 +410,10 @@ export function DriverDashboardPage() {
             </div>
           ) : null}
         </section>
+      ) : null}
 
-        <section className="ryder-panel p-5 flex flex-col gap-4">
+      {tab === 'vehicles' ? (
+        <section className="ryder-panel p-5 flex flex-col gap-4 max-w-3xl ryder-animate-in">
           <h2 className="text-base font-semibold">{t('driver:vehicles.title')}</h2>
 
           {vehicles.length === 0 ? (
@@ -419,132 +519,195 @@ export function DriverDashboardPage() {
             </div>
           </form>
         </section>
-      </div>
+      ) : null}
 
-      <section className="ryder-panel p-5 flex flex-col gap-4">
-        <h2 className="text-base font-semibold">{t('driver:journeys.publishTitle')}</h2>
-        {activeVehicles.length === 0 ? (
-          <Alert tone="warning">{t('driver:vehicles.empty')}</Alert>
-        ) : (
-          <form
-            onSubmit={handlePublishJourney}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-          >
-            <FormField id="jrn-veh" label={t('driver:journeys.vehicle')}>
-              <select
-                id="jrn-veh"
-                className="ryder-input"
-                value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-              >
-                {activeVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.make} {v.model} ({v.plateNumber})
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <FormField id="jrn-origin" label={t('driver:journeys.origin')}>
-              <select
-                id="jrn-origin"
-                className="ryder-input"
-                value={originLocationId}
-                onChange={(e) => setOriginLocationId(e.target.value)}
-              >
-                {locations.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <FormField id="jrn-dest" label={t('driver:journeys.destination')}>
-              <select
-                id="jrn-dest"
-                className="ryder-input"
-                value={destinationLocationId}
-                onChange={(e) => setDestinationLocationId(e.target.value)}
-              >
-                {locations.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <FormField id="jrn-pickup" label={t('driver:journeys.pickupDescription')}>
-              <input
-                id="jrn-pickup"
-                required
-                className="ryder-input"
-                value={pickupDescription}
-                onChange={(e) => setPickupDescription(e.target.value)}
-              />
-            </FormField>
-            <FormField id="jrn-date" label={t('driver:journeys.departureDate')}>
-              <input
-                id="jrn-date"
-                type="date"
-                required
-                className="ryder-input"
-                value={departureDate}
-                onChange={(e) => setDepartureDate(e.target.value)}
-              />
-            </FormField>
-            <FormField id="jrn-time" label={t('driver:journeys.departureTime')}>
-              <input
-                id="jrn-time"
-                type="time"
-                required
-                className="ryder-input"
-                value={departureTime}
-                onChange={(e) => setDepartureTime(e.target.value)}
-              />
-            </FormField>
-            <FormField id="jrn-seats" label={t('driver:journeys.totalSeats')}>
-              <input
-                id="jrn-seats"
-                type="number"
-                min={1}
-                max={14}
-                required
-                className="ryder-input"
-                value={totalSeats}
-                onChange={(e) => setTotalSeats(e.target.value)}
-              />
-            </FormField>
-            <FormField id="jrn-price" label={t('driver:journeys.pricePerSeatRwf')}>
-              <input
-                id="jrn-price"
-                type="number"
-                min={100}
-                required
-                className="ryder-input"
-                value={pricePerSeatRwf}
-                onChange={(e) => setPricePerSeatRwf(e.target.value)}
-              />
-            </FormField>
-            <div className="sm:col-span-2 lg:col-span-3">
-              <FormField id="jrn-desc" label={t('driver:journeys.description')}>
-                <input
-                  id="jrn-desc"
-                  className="ryder-input"
-                  value={journeyDescription}
-                  onChange={(e) => setJourneyDescription(e.target.value)}
-                />
-              </FormField>
-            </div>
-            <div className="flex items-end">
-              <Button type="submit" className="w-full">
-                {t('driver:journeys.publishButton')}
-              </Button>
-            </div>
-          </form>
-        )}
-      </section>
+      {tab === 'publish' ? (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start ryder-animate-in">
+          <div className="lg:col-span-6 ryder-panel p-5 flex flex-col gap-4">
+            <h2 className="text-base font-semibold">{t('driver:journeys.publishTitle')}</h2>
+            {activeVehicles.length === 0 ? (
+              <Alert tone="warning">{t('driver:vehicles.empty')}</Alert>
+            ) : (
+              <form onSubmit={handlePublishJourney} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField id="jrn-veh" label={t('driver:journeys.vehicle')}>
+                  <select
+                    id="jrn-veh"
+                    className="ryder-input"
+                    value={vehicleId}
+                    onChange={(e) => setVehicleId(e.target.value)}
+                  >
+                    {activeVehicles.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.make} {v.model} ({v.plateNumber})
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField id="jrn-area" label={t('driver:journeys.areaName')}>
+                  <input
+                    id="jrn-area"
+                    className="ryder-input"
+                    placeholder={t('driver:journeys.areaPlaceholder')}
+                    value={areaName}
+                    onChange={(e) => setAreaName(e.target.value)}
+                  />
+                </FormField>
+                <FormField id="jrn-origin" label={t('driver:journeys.origin')}>
+                  <select
+                    id="jrn-origin"
+                    className="ryder-input"
+                    value={originLocationId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setOriginLocationId(nextId);
+                      const loc = locations.find((l) => l.id === nextId);
+                      if (loc) {
+                        setPickedCenter([loc.latitude, loc.longitude]);
+                        if (!areaName) setAreaName(loc.district);
+                      }
+                    }}
+                  >
+                    {locations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField id="jrn-dest" label={t('driver:journeys.destination')}>
+                  <select
+                    id="jrn-dest"
+                    className="ryder-input"
+                    value={destinationLocationId}
+                    onChange={(e) => setDestinationLocationId(e.target.value)}
+                  >
+                    {locations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <section className="ryder-panel p-5 flex flex-col gap-3">
+                <div className="sm:col-span-2 flex flex-col gap-1">
+                  <label htmlFor="jrn-radius" className="text-sm font-medium">
+                    {t('driver:journeys.pickupRadiusKm', { km: pickupRadiusKm })}
+                  </label>
+                  <input
+                    id="jrn-radius"
+                    type="range"
+                    min={1}
+                    max={25}
+                    value={pickupRadiusKm}
+                    onChange={(e) => setPickupRadiusKm(Number(e.target.value))}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <FormField id="jrn-pickup" label={t('driver:journeys.pickupDescription')}>
+                    <input
+                      id="jrn-pickup"
+                      className="ryder-input"
+                      placeholder={t('driver:journeys.pickupDescriptionPlaceholder')}
+                      value={pickupDescription}
+                      onChange={(e) => setPickupDescription(e.target.value)}
+                    />
+                  </FormField>
+                </div>
+
+                <label className="sm:col-span-2 flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isFlexibleDeparture}
+                    onChange={(e) => setIsFlexibleDeparture(e.target.checked)}
+                  />
+                  <span>{t('driver:journeys.flexibleDeparture')}</span>
+                </label>
+
+                {!isFlexibleDeparture ? (
+                  <>
+                    <FormField id="jrn-date" label={t('driver:journeys.departureDate')}>
+                      <input
+                        id="jrn-date"
+                        type="date"
+                        required={!isFlexibleDeparture}
+                        className="ryder-input"
+                        value={departureDate}
+                        onChange={(e) => setDepartureDate(e.target.value)}
+                      />
+                    </FormField>
+                    <FormField id="jrn-time" label={t('driver:journeys.departureTime')}>
+                      <input
+                        id="jrn-time"
+                        type="time"
+                        required={!isFlexibleDeparture}
+                        className="ryder-input"
+                        value={departureTime}
+                        onChange={(e) => setDepartureTime(e.target.value)}
+                      />
+                    </FormField>
+                  </>
+                ) : null}
+
+                <FormField id="jrn-seats" label={t('driver:journeys.totalSeats')}>
+                  <input
+                    id="jrn-seats"
+                    type="number"
+                    min={1}
+                    max={14}
+                    required
+                    className="ryder-input"
+                    value={totalSeats}
+                    onChange={(e) => setTotalSeats(e.target.value)}
+                  />
+                </FormField>
+                <FormField id="jrn-price" label={t('driver:journeys.pricePerSeatRwf')}>
+                  <input
+                    id="jrn-price"
+                    type="number"
+                    min={100}
+                    required
+                    className="ryder-input"
+                    value={pricePerSeatRwf}
+                    onChange={(e) => setPricePerSeatRwf(e.target.value)}
+                  />
+                </FormField>
+                <div className="sm:col-span-2">
+                  <FormField id="jrn-desc" label={t('driver:journeys.description')}>
+                    <input
+                      id="jrn-desc"
+                      className="ryder-input"
+                      value={journeyDescription}
+                      onChange={(e) => setJourneyDescription(e.target.value)}
+                    />
+                  </FormField>
+                </div>
+                <div className="sm:col-span-2">
+                  <Button type="submit" className="w-full">
+                    {t('driver:journeys.publishButton')}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <div className="lg:col-span-6">
+            <RwandaMap
+              journeys={[]}
+              selectedJourneyId={null}
+              onSelectJourney={() => {}}
+              userCoords={null}
+              pickedCoords={pickedCenter}
+              onPickCoords={(lat, lng) => setPickedCenter([lat, lng])}
+              previewRadiusKm={pickupRadiusKm}
+              heightClassName="h-[420px]"
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {tab === 'trips' ? (
+        <section className="ryder-panel p-5 flex flex-col gap-3 ryder-animate-in">
           <h2 className="text-base font-semibold">{t('driver:journeys.myJourneysTitle')}</h2>
           {journeys.map((j) => (
             <div
@@ -553,13 +716,17 @@ export function DriverDashboardPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">
-                  {j.originName} &rarr; {j.destinationName}
+                  {j.areaName || j.originName} &rarr; {j.destinationName}
                 </span>
                 <StatusBadge>{t(`driver:journeys.status.${j.status}`)}</StatusBadge>
               </div>
               <div className="text-xs text-[var(--color-muted)]">
-                {formatKigaliDateTime(j.departureAt, locale)} | {j.availableSeats}/{j.totalSeats}{' '}
-                seats | {t('common:currency.rwf', { amount: formatRwf(j.pricePerSeatRwf, locale) })}
+                {j.departureAt
+                  ? formatKigaliDateTime(j.departureAt, locale)
+                  : t('rides:card.flexibleDeparture')}{' '}
+                | {t('rides:card.pickupRange', { km: j.pickupRadiusKm })} | {j.availableSeats}/
+                {j.totalSeats} seats |{' '}
+                {t('common:currency.rwf', { amount: formatRwf(j.pricePerSeatRwf, locale) })}
               </div>
               <div className="flex flex-wrap gap-2">
                 {j.status === 'SCHEDULED' ? (
@@ -602,8 +769,10 @@ export function DriverDashboardPage() {
             </div>
           ))}
         </section>
+      ) : null}
 
-        <section className="ryder-panel p-5 flex flex-col gap-3">
+      {tab === 'requests' ? (
+        <section className="ryder-panel p-5 flex flex-col gap-3 ryder-animate-in">
           <h2 className="text-base font-semibold">{t('driver:requests.title')}</h2>
           {requests.length === 0 ? (
             <p className="text-sm text-[var(--color-muted)]">{t('driver:requests.empty')}</p>
@@ -623,30 +792,114 @@ export function DriverDashboardPage() {
                 </div>
                 {req.journey ? (
                   <div className="text-xs text-[var(--color-muted)]">
-                    {req.journey.originName} &rarr; {req.journey.destinationName} (
-                    {formatKigaliDateTime(req.journey.departureAt, locale)})
+                    {req.journey.areaName || req.journey.originName} &rarr;{' '}
+                    {req.journey.destinationName} (
+                    {req.journey.departureAt
+                      ? formatKigaliDateTime(req.journey.departureAt, locale)
+                      : t('rides:card.flexibleDeparture')}
+                    )
+                  </div>
+                ) : null}
+                {req.passengerPickupLat && req.passengerPickupLng ? (
+                  <div className="text-xs flex flex-wrap items-center gap-2">
+                    <span>
+                      {t('driver:requests.pickupPinProvided')} ({req.passengerPickupLat},{' '}
+                      {req.passengerPickupLng})
+                    </span>
+                    {req.withinPickupRadius !== null ? (
+                      <StatusBadge tone={req.withinPickupRadius ? 'success' : 'warning'}>
+                        {req.withinPickupRadius
+                          ? t('driver:requests.withinRange')
+                          : t('driver:requests.outsideRange')}
+                      </StatusBadge>
+                    ) : null}
                   </div>
                 ) : null}
                 {req.pickupNote ? <div className="text-xs">{req.pickupNote}</div> : null}
-                {req.status === 'PENDING' ? (
-                  <div className="flex gap-2">
-                    <Button size="sm" onClick={() => handleRespondBooking(req.id, 'ACCEPT')}>
-                      {t('driver:requests.accept')}
-                    </Button>
+                <div className="flex flex-wrap gap-2">
+                  {req.status === 'PENDING' ? (
+                    <>
+                      <Button size="sm" onClick={() => handleRespondBooking(req.id, 'ACCEPT')}>
+                        {t('driver:requests.accept')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => handleRespondBooking(req.id, 'REJECT')}
+                      >
+                        {t('driver:requests.reject')}
+                      </Button>
+                    </>
+                  ) : null}
+                  {req.passenger ? (
                     <Button
                       size="sm"
-                      variant="danger"
-                      onClick={() => handleRespondBooking(req.id, 'REJECT')}
+                      variant="secondary"
+                      onClick={() => {
+                        setSelectedThreadKey(`${req.journeyId}:${req.passengerId}`);
+                        setTab('messages');
+                      }}
                     >
-                      {t('driver:requests.reject')}
+                      {t('driver:dashboard.tabs.messages')}
                     </Button>
-                  </div>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
             ))
           )}
         </section>
-      </div>
+      ) : null}
+
+      {tab === 'messages' ? (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start ryder-animate-in">
+          <aside className="lg:col-span-4 ryder-panel divide-y divide-[var(--color-border)] overflow-hidden">
+            {threads.length === 0 ? (
+              <p className="p-4 text-xs text-[var(--color-muted)]">
+                {t('bookings:messages.noThreads')}
+              </p>
+            ) : (
+              threads.map((th) => {
+                const key = `${th.journeyId}:${th.peerUser.id}`;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSelectedThreadKey(key)}
+                    className={`w-full text-start p-3 cursor-pointer ${
+                      key === selectedThreadKey ? 'bg-[var(--color-surface)]' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-sm">{th.peerUser.fullName}</span>
+                      {th.unreadCount > 0 ? (
+                        <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-[var(--color-brand)] text-white">
+                          {th.unreadCount}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="text-xs text-[var(--color-muted)] truncate mt-0.5">
+                      {th.lastMessage.body}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </aside>
+          <div className="lg:col-span-8">
+            {selectedThreadKey ? (
+              <MessageThreadPanel
+                journeyId={selectedThreadKey.split(':')[0]}
+                peerUserId={selectedThreadKey.split(':')[1]}
+                peerName={activeThread?.peerUser.fullName}
+              />
+            ) : (
+              <p className="text-sm text-[var(--color-muted)]">
+                {t('bookings:messages.selectThread')}
+              </p>
+            )}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,20 +1,20 @@
 {
   "discovery": {
     "title": "الرحلات المتاحة",
-    "subtitle": "رحلات مباشرة بين INES-Ruhengeri وموسانزي وكيغالي وروبافو.",
-    "originLabel": "نقطة الانطلاق",
-    "allOrigins": "أي نقطة انطلاق",
+    "subtitle": "تواصل مباشرة مع السائقين المتاحين المتجهين في طريقك.",
+    "originLabel": "المنطقة / الانطلاق",
+    "allOrigins": "أي منطقة",
     "destinationLabel": "الوجهة",
-    "destinationPlaceholder": "ابحث عن كيغالي، روبافو، موسانزي...",
-    "dateLabel": "تاريخ المغادرة",
+    "destinationPlaceholder": "ابحث عن وجهة...",
+    "dateLabel": "التاريخ (اختياري)",
     "seatsLabel": "المقاعد المطلوبة",
     "sortLabel": "ترتيب حسب",
-    "sortSoonest": "الأقرب موعداً",
+    "sortSoonest": "المتاحة والأقرب",
     "sortCheapest": "الأقل سعراً",
     "resultsCount_one": "تتوفر رحلة واحدة ({{count}})",
     "resultsCount_other": "تتوفر {{count}} رحلات",
     "emptyTitle": "لا توجد رحلات مطابقة لخيارات البحث",
-    "emptyBody": "جرب اختيار وجهة مختلفة أو إزالة تاريخ المغادرة أو البحث في جميع نقاط الانطلاق.",
+    "emptyBody": "جرب اختيار وجهة مختلفة أو إزالة التاريخ أو البحث في جميع المناطق.",
     "clearFilters": "عرض جميع الرحلات المتاحة",
     "loading": "جارٍ تحميل الرحلات المتاحة..."
   },
@@ -22,24 +22,37 @@
     "seatsAvailable_one": "يتبقى مقعد واحد ({{count}})",
     "seatsAvailable_other": "يتبقى {{count}} مقاعد",
     "perSeat": "للمقعد",
-    "pickupPoint": "نقطة الالتقاء",
+    "pickupPoint": "الالتقاء",
+    "pickupRange": "نطاق الالتقاء: {{km}} كم",
+    "flexibleDeparture": "مغادرة مرنة",
     "departure": "المغادرة",
-    "viewDetails": "عرض التفاصيل",
-    "selectOnMap": "تحديد على الخريطة"
+    "viewDetails": "حجز وتفاصيل",
+    "selectOnMap": "تحديد على الخريطة",
+    "getDirections": "الاتجاهات",
+    "messageDriver": "مراسلة"
   },
   "verification": {
-    "verified": "سائق موثق",
+    "verified": "موثق",
     "pending": "قيد المراجعة",
-    "unverified": "سائق غير موثق",
-    "rejected": "تم رفض التوثيق"
+    "unverified": "غير موثق",
+    "rejected": "مرفوض"
   },
   "map": {
-    "title": "خريطة رحلات رواندا",
+    "title": "الخريطة",
     "loading": "جارٍ تحميل الخريطة...",
     "tileError": "تعذر تحميل الخريطة. لا يزال بإمكانك تصفح جميع الرحلات في القائمة.",
-    "originMarker": "الانطلاق: {{name}}",
+    "originMarker": "مركز المنطقة: {{name}}",
     "destinationMarker": "الوجهة: {{name}}",
-    "resetView": "التمركز على موسانزي / INES"
+    "userMarker": "موقعك",
+    "pickupMarker": "نقطة الالتقاء المحددة",
+    "resetView": "توسيط الخريطة",
+    "streetView": "الشوارع",
+    "satelliteView": "القمر الصناعي",
+    "fullscreenEnter": "ملء الشاشة",
+    "fullscreenExit": "إغلاق ملء الشاشة",
+    "myLocation": "موقعي",
+    "directionsInfo": "المسار: {{km}} كم ({{min}} دقيقة)",
+    "pickOnMapHint": "انقر على الخريطة لتحديد الموقع"
   },
   "details": {
     "backToSearch": "العودة إلى اكتشاف الرحلات",
@@ -50,9 +63,8 @@
     "plateNumber": "رقم اللوحة",
     "vehicleColor": "اللون",
     "seatCapacity": "سعة مقاعد المركبة",
-    "paymentBoxTitle": "ترتيب الدفع",
     "ownJourneyNotice": "أنت من نشر هذه الرحلة ولا يمكنك حجز مقاعدك الخاصة.",
-    "loginToBook": "سجل الدخول لطلب مقاعد",
+    "loginToBook": "سجل الدخول لحجز مقاعد",
     "reportRide": "الإبلاغ عن نشاط مريب"
   }
 }

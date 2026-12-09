@@ -1,8 +1,17 @@
 {
   "dashboard": {
     "title": "Urubuga rw'umushoferi",
-    "subtitle": "Genzura umwirondoro w'umushoferi, imodoka, ingendo, n'ubusabe bw'abagenzi.",
-    "activeJourneys": "Ingendo ziteganijwe",
+    "subtitle": "Genzura ingendo, ubusabe bw'abagenzi, ubutumwa, imodoka, n'iyemezwa.",
+    "tabs": {
+      "overview": "Incamake",
+      "publish": "Tangaza urugendo",
+      "trips": "Ingendo zanjye",
+      "requests": "Ubusabe",
+      "messages": "Ubutumwa",
+      "vehicles": "Imodoka",
+      "profile": "Umwirondoro & Kwemezwa"
+    },
+    "activeJourneys": "Ingendo ziboneka",
     "pendingRequests": "Ubusabe butegereje",
     "registeredVehicles": "Imodoka zanditswe",
     "verificationLabel": "Kwemezwa kw'umushoferi"
@@ -37,13 +46,17 @@
     "myJourneysTitle": "Ingendo zanjye",
     "editTitle": "Hindura urugendo",
     "vehicle": "Imodoka",
-    "origin": "Aho urugendo ruhera",
-    "originCustom": "Izina ry'aho ruhera",
+    "areaName": "Agace ko gufatiramo",
+    "areaPlaceholder": "Urugero: Musanze Sub",
+    "origin": "Agace k'ibanze",
     "destination": "Aho urugendo rugana",
-    "destinationCustom": "Izina ry'aho rugana",
-    "pickupDescription": "Aho abagenzi bahagarara",
-    "departureDate": "Itariki yo guhaguruka",
-    "departureTime": "Isaha yo guhaguruka (Africa/Kigali)",
+    "pickupDescription": "Aho abagenzi bahagarara (si itegeko)",
+    "pickupDescriptionPlaceholder": "Si itegeko; siga harimo ubusa niba ufata aho ari ho hose mu gace",
+    "pickupRadiusKm": "Intera yo gufatiramo abagenzi (km {{km}})",
+    "pickCenterOnMap": "Kanda ku ikarita uhindure agace k'ibanze",
+    "flexibleDeparture": "Isaha yumvikanwaho (nta tariki cyangwa isaha ihoraho)",
+    "departureDate": "Itariki yo guhaguruka (si itegeko)",
+    "departureTime": "Isaha yo guhaguruka (si itegeko)",
     "totalSeats": "Imyanya itangwa",
     "pricePerSeatRwf": "Igiciro ku mwanya (RWF)",
     "description": "Ibisobanuro ku rugendo (si itegeko)",
@@ -52,7 +65,7 @@
     "markInProgress": "Tangira urugendo",
     "markCompleted": "Emeza ko rwarangiye",
     "status": {
-      "SCHEDULED": "Ruteganyijwe",
+      "SCHEDULED": "Iraboneka",
       "IN_PROGRESS": "Ruri mu nzira",
       "COMPLETED": "Rwarangiye",
       "CANCELLED": "Rwahagaritswe"
@@ -64,6 +77,9 @@
     "accept": "Emeza",
     "reject": "Anga",
     "passenger": "Umugenzi",
-    "seats": "Imyanya"
+    "seats": "Imyanya",
+    "pickupPinProvided": "Umugenzi yasangiye aho ari ku ikarita",
+    "withinRange": "Biri mu ntera yawe",
+    "outsideRange": "Birenze intera washyizeho"
   }
 }

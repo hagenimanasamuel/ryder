@@ -1,24 +1,40 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
+import {
+  Circle,
+  MapContainer,
+  Marker,
+  Polyline,
+  Popup,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Crosshair } from 'lucide-react';
+import { Crosshair, Layers, LocateFixed, Maximize2, Minimize2, Navigation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Journey } from '../types/api.ts';
 import {
   DEFAULT_MAP_ZOOM,
   DEFAULT_RWANDA_CENTER,
+  fetchRoadRoute,
   getMapProviderConfig,
+  type RoadRouteResult,
 } from '../services/mapProvider.ts';
 import { formatRwf } from '../utils/format.ts';
 import type { AppLocale } from '../i18n/index.ts';
 import { Button } from './ui/Button.tsx';
 import { Alert } from './ui/Alert.tsx';
 
-function createMarkerIcon(selected: boolean, kind: 'origin' | 'destination') {
-  const bg = kind === 'destination' ? '#15803D' : selected ? '#16284D' : '#334155';
-  const size = selected ? 18 : 14;
-  const ring = selected ? '0 0 0 4px rgba(22,40,77,0.28)' : '0 1px 3px rgba(0,0,0,0.35)';
+function createMarkerIcon(selected: boolean, kind: 'origin' | 'destination' | 'user' | 'pickup') {
+  let bg = '#334155';
+  if (kind === 'destination') bg = '#15803D';
+  else if (kind === 'user') bg = '#1D4ED8';
+  else if (kind === 'pickup') bg = '#D97706';
+  else if (selected) bg = '#16284D';
+
+  const size = selected || kind === 'pickup' ? 18 : 14;
+  const ring = selected ? '0 0 0 4px rgba(22,40,77,0.28)' : '0 1px 4px rgba(0,0,0,0.35)';
 
   return L.divIcon({
     className: 'ryder-map-pin',
@@ -31,14 +47,31 @@ function createMarkerIcon(selected: boolean, kind: 'origin' | 'destination') {
 function MapViewSync({
   center,
   zoom,
+  fullscreen,
 }: {
   center: [number, number];
   zoom: number;
+  fullscreen: boolean;
 }) {
   const map = useMap();
   useEffect(() => {
     map.setView(center, zoom, { animate: true });
   }, [center, zoom, map]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => map.invalidateSize(), 120);
+    return () => clearTimeout(timer);
+  }, [fullscreen, map]);
+
+  return null;
+}
+
+function MapClickHandler({ onPick }: { onPick?: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click(e) {
+      onPick?.(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6)));
+    },
+  });
   return null;
 }
 
@@ -47,6 +80,12 @@ interface RwandaMapProps {
   selectedJourneyId: string | null;
   onSelectJourney: (id: string) => void;
   userCoords: [number, number] | null;
+  onRequestUserLocation?: () => void;
+  pickedCoords?: [number, number] | null;
+  onPickCoords?: (lat: number, lng: number) => void;
+  previewRadiusKm?: number;
+  directionsOrigin?: [number, number] | null;
+  heightClassName?: string;
 }
 
 export function RwandaMap({
@@ -54,13 +93,23 @@ export function RwandaMap({
   selectedJourneyId,
   onSelectJourney,
   userCoords,
+  onRequestUserLocation,
+  pickedCoords,
+  onPickCoords,
+  previewRadiusKm,
+  directionsOrigin,
+  heightClassName = 'h-[360px] lg:h-[560px]',
 }: RwandaMapProps) {
   const { t, i18n } = useTranslation(['rides', 'common']);
   const locale = (i18n.language as AppLocale) || 'en';
   const config = useMemo(() => getMapProviderConfig(), []);
   const [tileError, setTileError] = useState(false);
+  const [layerMode, setLayerMode] = useState<'street' | 'satellite'>('street');
+  const [fullscreen, setFullscreen] = useState(false);
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_RWANDA_CENTER);
   const [mapZoom, setMapZoom] = useState(DEFAULT_MAP_ZOOM);
+  const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
+  const [approachRoute, setApproachRoute] = useState<RoadRouteResult | null>(null);
 
   const selectedJourney = useMemo(
     () => journeys.find((j) => j.id === selectedJourneyId) ?? null,
@@ -68,29 +117,142 @@ export function RwandaMap({
   );
 
   useEffect(() => {
-    if (selectedJourney) {
+    if (pickedCoords) {
+      setMapCenter(pickedCoords);
+      setMapZoom(12);
+    } else if (selectedJourney) {
       setMapCenter([selectedJourney.originLat, selectedJourney.originLng]);
       setMapZoom(11);
     } else if (userCoords) {
       setMapCenter(userCoords);
       setMapZoom(12);
     }
-  }, [selectedJourney, userCoords]);
+  }, [selectedJourney, userCoords, pickedCoords]);
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedJourney) {
+      setRoadRoute(null);
+      return;
+    }
+    void fetchRoadRoute(
+      selectedJourney.originLat,
+      selectedJourney.originLng,
+      selectedJourney.destinationLat,
+      selectedJourney.destinationLng
+    ).then((res) => {
+      if (active) setRoadRoute(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedJourney]);
+
+  useEffect(() => {
+    let active = true;
+    if (!directionsOrigin || !selectedJourney) {
+      setApproachRoute(null);
+      return;
+    }
+    void fetchRoadRoute(
+      directionsOrigin[0],
+      directionsOrigin[1],
+      selectedJourney.originLat,
+      selectedJourney.originLng
+    ).then((res) => {
+      if (active) setApproachRoute(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [directionsOrigin, selectedJourney]);
 
   const handleResetView = () => {
     setMapCenter(DEFAULT_RWANDA_CENTER);
     setMapZoom(DEFAULT_MAP_ZOOM);
   };
 
+  const activeTileUrl =
+    layerMode === 'satellite' ? config.satelliteTileUrl : config.streetTileUrl;
+  const activeAttribution =
+    layerMode === 'satellite' ? config.satelliteAttribution : config.streetAttribution;
+
+  const wrapperClass = fullscreen
+    ? 'fixed inset-0 z-50 bg-[var(--color-background)] flex flex-col'
+    : 'ryder-panel overflow-hidden flex flex-col';
+
+  const mapContainerHeight = fullscreen ? 'flex-1 min-h-0' : heightClassName;
+
   return (
-    <div className="ryder-panel overflow-hidden flex flex-col">
-      <div className="px-4 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-[var(--color-text)]">{t('rides:map.title')}</span>
-        <Button variant="secondary" size="sm" onClick={handleResetView}>
-          <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{t('rides:map.resetView')}</span>
-        </Button>
+    <div className={wrapperClass}>
+      <div className="px-3.5 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-[var(--color-text)]">
+            {t('rides:map.title')}
+          </span>
+          {roadRoute ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] bg-[var(--color-brand)] text-white">
+              <Navigation className="w-3 h-3" aria-hidden="true" />
+              <span>
+                {t('rides:map.directionsInfo', {
+                  km: roadRoute.distanceKm,
+                  min: roadRoute.durationMin,
+                })}
+              </span>
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onRequestUserLocation ? (
+            <Button variant="secondary" size="sm" onClick={onRequestUserLocation}>
+              <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('rides:map.myLocation')}</span>
+            </Button>
+          ) : null}
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              setLayerMode((mode) => (mode === 'street' ? 'satellite' : 'street'))
+            }
+          >
+            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {layerMode === 'street'
+                ? t('rides:map.satelliteView')
+                : t('rides:map.streetView')}
+            </span>
+          </Button>
+
+          <Button variant="secondary" size="sm" onClick={handleResetView}>
+            <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('rides:map.resetView')}</span>
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={
+              fullscreen ? t('rides:map.fullscreenExit') : t('rides:map.fullscreenEnter')
+            }
+            onClick={() => setFullscreen((v) => !v)}
+          >
+            {fullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </Button>
+        </div>
       </div>
+
+      {onPickCoords ? (
+        <div className="px-3.5 py-1.5 bg-[var(--color-info-bg)] text-[var(--color-info)] text-xs border-b border-[var(--color-border)]">
+          {t('rides:map.pickOnMapHint')}
+        </div>
+      ) : null}
 
       {tileError ? (
         <div className="p-3 border-b border-[var(--color-border)]">
@@ -98,17 +260,19 @@ export function RwandaMap({
         </div>
       ) : null}
 
-      <div className="h-[340px] lg:h-[540px] w-full relative z-0">
+      <div className={`${mapContainerHeight} w-full relative z-0`}>
         <MapContainer
           center={DEFAULT_RWANDA_CENTER}
           zoom={DEFAULT_MAP_ZOOM}
           scrollWheelZoom
           className="h-full w-full"
         >
-          <MapViewSync center={mapCenter} zoom={mapZoom} />
+          <MapViewSync center={mapCenter} zoom={mapZoom} fullscreen={fullscreen} />
+          <MapClickHandler onPick={onPickCoords} />
           <TileLayer
-            url={config.tileUrl}
-            attribution={config.attribution}
+            key={layerMode}
+            url={activeTileUrl}
+            attribution={activeAttribution}
             eventHandlers={{
               tileerror: () => setTileError(true),
             }}
@@ -128,9 +292,12 @@ export function RwandaMap({
                 <Popup>
                   <div className="text-xs leading-5">
                     <div className="font-semibold">
-                      {journey.originName} &rarr; {journey.destinationName}
+                      {journey.areaName || journey.originName} &rarr; {journey.destinationName}
                     </div>
-                    <div>{journey.pickupDescription}</div>
+                    <div>
+                      {t('rides:card.pickupRange', { km: journey.pickupRadiusKm })}
+                    </div>
+                    {journey.pickupDescription ? <div>{journey.pickupDescription}</div> : null}
                     <div className="mt-1 font-medium">
                       {t('common:currency.rwf', {
                         amount: formatRwf(journey.pricePerSeatRwf, locale),
@@ -144,6 +311,16 @@ export function RwandaMap({
 
           {selectedJourney ? (
             <>
+              <Circle
+                center={[selectedJourney.originLat, selectedJourney.originLng]}
+                radius={selectedJourney.pickupRadiusKm * 1000}
+                pathOptions={{
+                  color: '#16284D',
+                  fillColor: '#16284D',
+                  fillOpacity: 0.1,
+                  weight: 1.5,
+                }}
+              />
               <Marker
                 position={[selectedJourney.destinationLat, selectedJourney.destinationLng]}
                 icon={createMarkerIcon(true, 'destination')}
@@ -155,13 +332,52 @@ export function RwandaMap({
                 </Popup>
               </Marker>
               <Polyline
-                positions={[
-                  [selectedJourney.originLat, selectedJourney.originLng],
-                  [selectedJourney.destinationLat, selectedJourney.destinationLng],
-                ]}
-                pathOptions={{ color: '#16284D', weight: 3, dashArray: '6 6' }}
+                positions={
+                  roadRoute?.coordinates ?? [
+                    [selectedJourney.originLat, selectedJourney.originLng],
+                    [selectedJourney.destinationLat, selectedJourney.destinationLng],
+                  ]
+                }
+                pathOptions={{ color: '#16284D', weight: 4, opacity: 0.85 }}
               />
             </>
+          ) : null}
+
+          {pickedCoords ? (
+            <>
+              <Marker position={pickedCoords} icon={createMarkerIcon(true, 'pickup')}>
+                <Popup>
+                  <div className="text-xs font-medium">{t('rides:map.pickupMarker')}</div>
+                </Popup>
+              </Marker>
+              {previewRadiusKm ? (
+                <Circle
+                  center={pickedCoords}
+                  radius={previewRadiusKm * 1000}
+                  pathOptions={{
+                    color: '#16284D',
+                    fillColor: '#16284D',
+                    fillOpacity: 0.12,
+                    weight: 1.5,
+                  }}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {userCoords ? (
+            <Marker position={userCoords} icon={createMarkerIcon(true, 'user')}>
+              <Popup>
+                <div className="text-xs font-medium">{t('rides:map.userMarker')}</div>
+              </Popup>
+            </Marker>
+          ) : null}
+
+          {approachRoute ? (
+            <Polyline
+              positions={approachRoute.coordinates}
+              pathOptions={{ color: '#1D4ED8', weight: 3, dashArray: '5 5' }}
+            />
           ) : null}
         </MapContainer>
       </div>

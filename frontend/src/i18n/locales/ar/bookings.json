@@ -1,17 +1,27 @@
 {
   "title": "حجوزاتي",
-  "subtitle": "تابع طلبات المقاعد ورحلاتك القادمة.",
+  "subtitle": "تابع طلبات المقاعد والرسائل ورحلاتك.",
   "emptyTitle": "لا توجد حجوزات بعد",
-  "emptyBody": "اختر رحلة متاحة من خريطة اكتشاف الرحلات لطلب مقعد.",
+  "emptyBody": "اختر رحلة متاحة على الخريطة لطلب مقاعد.",
   "requestForm": {
-    "title": "طلب مقاعد",
+    "title": "حجز مقاعد",
     "seatsLabel": "عدد المقاعد",
-    "pickupNoteLabel": "ملاحظة الالتقاء للسائق (اختياري)",
-    "pickupNotePlaceholder": "مثال: أنتظر عند البوابة الرئيسية لـ INES",
-    "estimatedTotal": "إجمالي الدفع المباشر المتوقع",
-    "submit": "إرسال طلب الحجز",
-    "submitting": "جارٍ إرسال الطلب...",
-    "success": "تم إرسال طلب الحجز. انتظر تأكيد السائق."
+    "pickupNoteLabel": "أين يجب أن يلتقي بك السائق؟ (اختياري)",
+    "pickupNotePlaceholder": "صف موقعك أو أقرب معلم",
+    "shareLocation": "مشاركة موقعي الدقيق على الخريطة",
+    "pinSelected": "تم تحديد نقطة الالتقاء ({{lat}}, {{lng}})",
+    "withinRange": "ضمن نطاق التغطية للسائق ({{km}} كم)",
+    "outsideRange": "خارج نطاق {{km}} كم (يمكن للسائق القبول)",
+    "paymentMethodLabel": "طريقة الدفع",
+    "paymentMomo": "Mobile Money (MoMo)",
+    "paymentCard": "بطاقة بنكية (Card)",
+    "paymentPayOnMeet": "الاتفاق مباشرة مع السائق",
+    "estimatedTotal": "الإجمالي",
+    "proceedPay": "ادفع واحجز ({{amount}} RWF)",
+    "submit": "حجز مقاعد",
+    "submitting": "جارٍ المعالجة...",
+    "demoPaymentDown": "خدمة الدفع الإلكتروني عبر MoMo أو البطاقة متوقفة مؤقتاً في وضع العرض التجريبي. تم إنشاء طلب الحجز وإرساله إلى السائق.",
+    "success": "تم إرسال طلب الحجز إلى السائق."
   },
   "status": {
     "PENDING": "قيد الانتظار",
@@ -20,17 +30,36 @@
     "CANCELLED": "ملغي",
     "COMPLETED": "مكتمل"
   },
+  "paymentStatus": {
+    "DEMO_UNAVAILABLE": "الدفع الإلكتروني متوقف مؤقتاً (تم إنشاء الحجز)",
+    "PENDING": "قيد الانتظار",
+    "PAID": "مدفوع"
+  },
   "details": {
     "title": "تفاصيل الحجز",
     "bookingId": "مرجع الحجز",
     "seatsRequested": "المقاعد المطلوبة",
-    "totalPrice": "المبلغ الإجمالي المتفق عليه",
-    "pickupNote": "ملاحظة الالتقاء",
-    "paymentArrangement": "ترتيب الدفع",
+    "totalPrice": "المبلغ الإجمالي",
+    "pickupNote": "موقع الالتقاء / ملاحظة",
+    "paymentMethod": "طريقة الدفع",
+    "paymentStatus": "حالة الدفع",
     "cancellationReason": "سبب الإلغاء",
     "cancelAction": "إلغاء الحجز",
     "cancelConfirmPlaceholder": "سبب الإلغاء (اختياري)",
     "cancelRuleNote": "إلغاء الحجز المؤكد يعيد المقاعد إلى الرحلة."
+  },
+  "messages": {
+    "title": "الرسائل",
+    "subtitle": "تحدث مباشرة مع السائقين والركاب بشكل فوري.",
+    "noThreads": "لا توجد محادثات بعد. افتح أي رحلة أو حجز لإرسال رسالة.",
+    "placeholder": "اكتب رسالة...",
+    "send": "إرسال",
+    "understand": "فهم الرسالة",
+    "translating": "جارٍ الترجمة...",
+    "translatedLabel": "مترجم",
+    "originalLabel": "النص الأصلي",
+    "liveConnected": "التحديثات الفورية نشطة",
+    "selectThread": "اختر محادثة"
   },
   "report": {
     "title": "الإبلاغ عن نشاط مريب",

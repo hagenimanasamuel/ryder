@@ -1,17 +1,27 @@
 {
   "title": "My bookings",
-  "subtitle": "Track your seat requests and upcoming journeys.",
+  "subtitle": "Track your seat requests, messages, and trips.",
   "emptyTitle": "No bookings yet",
-  "emptyBody": "Find an available journey on the ride discovery map to request a seat.",
+  "emptyBody": "Find an available ride on the map to request seats.",
   "requestForm": {
-    "title": "Request seats",
+    "title": "Book seats",
     "seatsLabel": "Number of seats",
-    "pickupNoteLabel": "Pickup note for the driver (optional)",
-    "pickupNotePlaceholder": "Example: Waiting near INES main gate",
-    "estimatedTotal": "Estimated direct payment",
-    "submit": "Send booking request",
-    "submitting": "Sending request...",
-    "success": "Booking request sent. Wait for the driver to confirm."
+    "pickupNoteLabel": "Where should the driver pick you up? (optional)",
+    "pickupNotePlaceholder": "Describe your location or landmark",
+    "shareLocation": "Share my exact pickup pin on map",
+    "pinSelected": "Pickup pin selected ({{lat}}, {{lng}})",
+    "withinRange": "Inside driver pickup range ({{km}} km)",
+    "outsideRange": "Outside {{km}} km range (driver can still accept)",
+    "paymentMethodLabel": "Payment method",
+    "paymentMomo": "Mobile Money (MoMo)",
+    "paymentCard": "Debit / Credit card",
+    "paymentPayOnMeet": "Arrange directly with driver",
+    "estimatedTotal": "Total",
+    "proceedPay": "Pay & book ({{amount}} RWF)",
+    "submit": "Book seats",
+    "submitting": "Processing...",
+    "demoPaymentDown": "Online MoMo/Card payment processing is temporarily unavailable in demonstration mode. Your booking request has been created and sent to the driver.",
+    "success": "Booking request sent to the driver."
   },
   "status": {
     "PENDING": "Pending",
@@ -20,17 +30,36 @@
     "CANCELLED": "Cancelled",
     "COMPLETED": "Completed"
   },
+  "paymentStatus": {
+    "DEMO_UNAVAILABLE": "Online payment temporarily down (demo booking created)",
+    "PENDING": "Pending",
+    "PAID": "Paid"
+  },
   "details": {
     "title": "Booking details",
     "bookingId": "Booking reference",
     "seatsRequested": "Seats requested",
-    "totalPrice": "Total agreed amount",
-    "pickupNote": "Pickup note",
-    "paymentArrangement": "Payment arrangement",
+    "totalPrice": "Total amount",
+    "pickupNote": "Pickup location / note",
+    "paymentMethod": "Payment method",
+    "paymentStatus": "Payment status",
     "cancellationReason": "Cancellation reason",
     "cancelAction": "Cancel booking",
     "cancelConfirmPlaceholder": "Reason for cancelling (optional)",
-    "cancelRuleNote": "Cancelling a confirmed booking returns those seats to the journey."
+    "cancelRuleNote": "Cancelling a confirmed booking returns those seats to the trip."
+  },
+  "messages": {
+    "title": "Messages",
+    "subtitle": "Chat directly with drivers and passengers in real time.",
+    "noThreads": "No conversations yet. Open any ride or booking to send a message.",
+    "placeholder": "Write a message...",
+    "send": "Send",
+    "understand": "Understand",
+    "translating": "Translating...",
+    "translatedLabel": "Translated",
+    "originalLabel": "Original",
+    "liveConnected": "Live updates active",
+    "selectThread": "Select a conversation"
   },
   "report": {
     "title": "Report suspicious activity",

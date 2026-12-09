@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Car, Flag, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, Car, CreditCard, Flag, LocateFixed, MapPin, Smartphone, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Journey } from '../types/api.ts';
+import type { Journey, PaymentMethod } from '../types/api.ts';
 import type { AppLocale } from '../i18n/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { ridesService } from '../services/ridesService.ts';
 import { bookingsService } from '../services/bookingsService.ts';
+import { haversineKm } from '../services/mapProvider.ts';
 import { ApiError } from '../services/apiClient.ts';
 import { formatKigaliDateTime, formatRwf } from '../utils/format.ts';
 import { VerificationBadge } from '../components/VerificationBadge.tsx';
+import { RwandaMap } from '../components/RwandaMap.tsx';
+import { MessageThreadPanel } from '../components/MessageThreadPanel.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { FormField } from '../components/ui/FormField.tsx';
@@ -27,6 +30,8 @@ export function RideDetailsPage() {
 
   const [seatsRequested, setSeatsRequested] = useState(1);
   const [pickupNote, setPickupNote] = useState('');
+  const [pickedCoords, setPickedCoords] = useState<[number, number] | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('MOMO');
   const [submittingBooking, setSubmittingBooking] = useState(false);
   const [bookingMsg, setBookingMsg] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -51,6 +56,32 @@ export function RideDetailsPage() {
       .finally(() => setLoading(false));
   }, [id, t]);
 
+  const withinRange = useMemo(() => {
+    if (!journey || !pickedCoords) return null;
+    const dist = haversineKm(
+      journey.originLat,
+      journey.originLng,
+      pickedCoords[0],
+      pickedCoords[1]
+    );
+    return dist <= journey.pickupRadiusKm;
+  }, [journey, pickedCoords]);
+
+  const handleShareMyLocation = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPickedCoords([
+          Number(pos.coords.latitude.toFixed(6)),
+          Number(pos.coords.longitude.toFixed(6)),
+        ]);
+      },
+      () => {
+        setBookingError(t('common:location.permissionDenied'));
+      }
+    );
+  };
+
   const handleRequestBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!journey) return;
@@ -62,9 +93,16 @@ export function RideDetailsPage() {
         journeyId: journey.id,
         seatsRequested,
         pickupNote: pickupNote.trim() || undefined,
+        passengerPickupLat: pickedCoords?.[0] ?? null,
+        passengerPickupLng: pickedCoords?.[1] ?? null,
+        paymentMethod,
       });
-      setBookingMsg(t('bookings:requestForm.success'));
-      setTimeout(() => navigate(`/bookings/${booking.id}`), 600);
+      setBookingMsg(
+        paymentMethod === 'CARD' || paymentMethod === 'MOMO'
+          ? t('bookings:requestForm.demoPaymentDown')
+          : t('bookings:requestForm.success')
+      );
+      setTimeout(() => navigate(`/bookings/${booking.id}`), 1400);
     } catch (err) {
       setBookingError(err instanceof ApiError ? err.message : t('common:errors.generic'));
     } finally {
@@ -92,7 +130,7 @@ export function RideDetailsPage() {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-8 text-sm text-[var(--color-muted)]">
+      <div className="max-w-5xl mx-auto px-4 py-8 text-sm text-[var(--color-muted)]">
         {t('common:actions.loading')}
       </div>
     );
@@ -100,7 +138,7 @@ export function RideDetailsPage() {
 
   if (errorMsg || !journey) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-8 flex flex-col gap-4">
+      <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-4">
         <Alert tone="danger">{errorMsg || t('common:errors.generic')}</Alert>
         <Link to="/" className="text-sm font-medium text-[var(--color-brand)] underline">
           {t('rides:details.backToSearch')}
@@ -111,9 +149,10 @@ export function RideDetailsPage() {
 
   const isOwnJourney = user?.id === journey.driverProfile.userId;
   const maxRequestable = Math.max(1, journey.availableSeats);
+  const totalAmount = journey.pricePerSeatRwf * seatsRequested;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <div>
         <Link
           to="/"
@@ -128,17 +167,22 @@ export function RideDetailsPage() {
         <div className="lg:col-span-7 flex flex-col gap-4">
           <section className="ryder-panel p-5">
             <h1 className="text-xl font-semibold text-[var(--color-text)]">
-              {journey.originName} &rarr; {journey.destinationName}
+              {journey.areaName || journey.originName} &rarr; {journey.destinationName}
             </h1>
             <div className="mt-3 flex flex-col gap-2 text-sm text-[var(--color-text)]">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-[var(--color-muted)]" aria-hidden="true" />
-                <span>{formatKigaliDateTime(journey.departureAt, locale)}</span>
+                <span>
+                  {journey.departureAt
+                    ? formatKigaliDateTime(journey.departureAt, locale)
+                    : t('rides:card.flexibleDeparture')}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[var(--color-muted)]" aria-hidden="true" />
                 <span>
-                  {t('rides:card.pickupPoint')}: {journey.pickupDescription}
+                  {t('rides:card.pickupRange', { km: journey.pickupRadiusKm })}
+                  {journey.pickupDescription ? ` (${journey.pickupDescription})` : ''}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -153,13 +197,28 @@ export function RideDetailsPage() {
             ) : null}
           </section>
 
+          <RwandaMap
+            journeys={[journey]}
+            selectedJourneyId={journey.id}
+            onSelectJourney={() => {}}
+            userCoords={pickedCoords}
+            pickedCoords={!isOwnJourney && user ? pickedCoords : null}
+            onPickCoords={
+              !isOwnJourney && user ? (lat, lng) => setPickedCoords([lat, lng]) : undefined
+            }
+            heightClassName="h-[300px]"
+          />
+
           <section className="ryder-panel p-5">
             <h2 className="text-base font-semibold text-[var(--color-text)]">
               {t('rides:details.driverSection')}
             </h2>
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
               <span className="text-sm font-medium">{journey.driverProfile.user.fullName}</span>
-              <VerificationBadge status={journey.driverProfile.verificationStatus} />
+              <VerificationBadge
+                status={journey.driverProfile.verificationStatus}
+                hideIfUnverified
+              />
             </div>
             {journey.driverProfile.languagesSpoken.length > 0 ? (
               <p className="mt-2 text-xs text-[var(--color-muted)]">
@@ -196,6 +255,16 @@ export function RideDetailsPage() {
               </div>
             </dl>
           </section>
+
+          {user && !isOwnJourney ? (
+            <section id="chat">
+              <MessageThreadPanel
+                journeyId={journey.id}
+                peerUserId={journey.driverProfile.userId}
+                peerName={journey.driverProfile.user.fullName}
+              />
+            </section>
+          ) : null}
 
           {user ? (
             <section className="ryder-surface p-4">
@@ -245,7 +314,7 @@ export function RideDetailsPage() {
           ) : null}
         </div>
 
-        <aside className="lg:col-span-5 ryder-panel p-5 flex flex-col gap-4">
+        <aside className="lg:col-span-5 ryder-panel p-5 flex flex-col gap-4 lg:sticky lg:top-20">
           <div className="flex items-baseline justify-between border-b border-[var(--color-border)] pb-3">
             <span className="text-sm text-[var(--color-muted)]">{t('rides:card.perSeat')}</span>
             <span className="text-xl font-semibold text-[var(--color-brand)]">
@@ -253,12 +322,7 @@ export function RideDetailsPage() {
             </span>
           </div>
 
-          <Alert tone="info">
-            <strong className="block text-xs mb-0.5">{t('rides:details.paymentBoxTitle')}</strong>
-            <span className="text-xs">{t('common:currency.directPaymentNote')}</span>
-          </Alert>
-
-          {bookingMsg ? <Alert tone="success">{bookingMsg}</Alert> : null}
+          {bookingMsg ? <Alert tone="warning">{bookingMsg}</Alert> : null}
           {bookingError ? <Alert tone="danger">{bookingError}</Alert> : null}
 
           {!user ? (
@@ -268,7 +332,7 @@ export function RideDetailsPage() {
           ) : isOwnJourney ? (
             <Alert tone="warning">{t('rides:details.ownJourneyNotice')}</Alert>
           ) : (
-            <form onSubmit={handleRequestBooking} className="flex flex-col gap-3">
+            <form onSubmit={handleRequestBooking} className="flex flex-col gap-3.5">
               <h2 className="text-base font-semibold">{t('bookings:requestForm.title')}</h2>
 
               <FormField id="booking-seats" label={t('bookings:requestForm.seatsLabel')}>
@@ -287,6 +351,41 @@ export function RideDetailsPage() {
                 </select>
               </FormField>
 
+              <div className="flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleShareMyLocation}
+                >
+                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('bookings:requestForm.shareLocation')}</span>
+                </Button>
+                {pickedCoords ? (
+                  <div className="text-xs flex flex-col gap-1">
+                    <span className="text-[var(--color-muted)]">
+                      {t('bookings:requestForm.pinSelected', {
+                        lat: pickedCoords[0],
+                        lng: pickedCoords[1],
+                      })}
+                    </span>
+                    {withinRange !== null ? (
+                      <span
+                        className={
+                          withinRange
+                            ? 'text-[var(--color-success)] font-medium'
+                            : 'text-[var(--color-warning)] font-medium'
+                        }
+                      >
+                        {withinRange
+                          ? t('bookings:requestForm.withinRange', { km: journey.pickupRadiusKm })
+                          : t('bookings:requestForm.outsideRange', { km: journey.pickupRadiusKm })}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
               <FormField id="booking-pickup-note" label={t('bookings:requestForm.pickupNoteLabel')}>
                 <textarea
                   id="booking-pickup-note"
@@ -298,21 +397,78 @@ export function RideDetailsPage() {
                 />
               </FormField>
 
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium text-[var(--color-text)]">
+                  {t('bookings:requestForm.paymentMethodLabel')}
+                </span>
+                <div className="grid grid-cols-1 gap-2 text-xs">
+                  <label
+                    className={`flex items-center gap-2.5 p-2.5 rounded-[var(--radius-md)] border cursor-pointer ${
+                      paymentMethod === 'MOMO'
+                        ? 'border-[var(--color-brand)] bg-[var(--color-surface)] font-medium'
+                        : 'border-[var(--color-border)]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'MOMO'}
+                      onChange={() => setPaymentMethod('MOMO')}
+                    />
+                    <Smartphone className="w-4 h-4 text-[var(--color-brand)]" aria-hidden="true" />
+                    <span>{t('bookings:requestForm.paymentMomo')}</span>
+                  </label>
+                  <label
+                    className={`flex items-center gap-2.5 p-2.5 rounded-[var(--radius-md)] border cursor-pointer ${
+                      paymentMethod === 'CARD'
+                        ? 'border-[var(--color-brand)] bg-[var(--color-surface)] font-medium'
+                        : 'border-[var(--color-border)]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'CARD'}
+                      onChange={() => setPaymentMethod('CARD')}
+                    />
+                    <CreditCard className="w-4 h-4 text-[var(--color-brand)]" aria-hidden="true" />
+                    <span>{t('bookings:requestForm.paymentCard')}</span>
+                  </label>
+                  <label
+                    className={`flex items-center gap-2.5 p-2.5 rounded-[var(--radius-md)] border cursor-pointer ${
+                      paymentMethod === 'PAY_ON_MEET'
+                        ? 'border-[var(--color-brand)] bg-[var(--color-surface)] font-medium'
+                        : 'border-[var(--color-border)]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'PAY_ON_MEET'}
+                      onChange={() => setPaymentMethod('PAY_ON_MEET')}
+                    />
+                    <span>{t('bookings:requestForm.paymentPayOnMeet')}</span>
+                  </label>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between text-sm py-2 border-t border-[var(--color-border)]">
                 <span className="text-[var(--color-muted)]">
                   {t('bookings:requestForm.estimatedTotal')}
                 </span>
                 <span className="font-semibold">
-                  {t('common:currency.rwf', {
-                    amount: formatRwf(journey.pricePerSeatRwf * seatsRequested, locale),
-                  })}
+                  {t('common:currency.rwf', { amount: formatRwf(totalAmount, locale) })}
                 </span>
               </div>
 
               <Button type="submit" disabled={submittingBooking || journey.availableSeats < 1}>
                 {submittingBooking
                   ? t('bookings:requestForm.submitting')
-                  : t('bookings:requestForm.submit')}
+                  : paymentMethod === 'PAY_ON_MEET'
+                    ? t('bookings:requestForm.submit')
+                    : t('bookings:requestForm.proceedPay', {
+                        amount: formatRwf(totalAmount, locale),
+                      })}
               </Button>
             </form>
           )}
