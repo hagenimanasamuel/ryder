@@ -2,6 +2,7 @@ import type { AccountStatus, ReportStatus } from '@prisma/client';
 import { adminRepository } from '../repositories/admin.repository.js';
 import { journeyRepository } from '../repositories/journey.repository.js';
 import { AppError } from '../utils/appError.js';
+import { eventsHub } from './eventsHub.js';
 
 export const adminService = {
   getOverview() {
@@ -14,7 +15,11 @@ export const adminService = {
 
   async updateUserStatus(adminId: string, targetUserId: string, status: AccountStatus) {
     if (adminId === targetUserId && status !== 'ACTIVE') {
-      throw new AppError(400, 'CANNOT_DEACTIVATE_SELF', 'You cannot suspend or deactivate your own admin account');
+      throw new AppError(
+        400,
+        'CANNOT_DEACTIVATE_SELF',
+        'You cannot suspend or deactivate your own admin account'
+      );
     }
     return adminRepository.updateUserStatus(targetUserId, status);
   },
@@ -23,13 +28,17 @@ export const adminService = {
     return adminRepository.listDriverVerifications();
   },
 
-  reviewDriverVerification(input: {
+  async reviewDriverVerification(input: {
     driverProfileId: string;
     reviewerId: string;
     decision: 'APPROVE' | 'REJECT';
     reviewNotes?: string | null;
   }) {
-    return adminRepository.reviewDriverVerification(input);
+    const result = await adminRepository.reviewDriverVerification(input);
+    eventsHub.emitToUser(result.profile.userId, 'verification:updated', {
+      status: result.profile.verificationStatus,
+    });
+    return result;
   },
 
   listVehicles() {

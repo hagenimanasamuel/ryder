@@ -35,7 +35,7 @@ export const journeyService = {
       throw new AppError(
         400,
         'DRIVER_PROFILE_REQUIRED',
-        'Complete your driver profile before publishing a journey'
+        'Complete your driver profile before publishing a trip'
       );
     }
 
@@ -44,7 +44,7 @@ export const journeyService = {
       throw new AppError(404, 'VEHICLE_NOT_FOUND', 'Selected vehicle was not found');
     }
     if (!vehicle.isActive) {
-      throw new AppError(400, 'VEHICLE_INACTIVE', 'Cannot publish a journey with an inactive vehicle');
+      throw new AppError(400, 'VEHICLE_INACTIVE', 'Cannot publish a trip with an inactive vehicle');
     }
 
     if (input.totalSeats > vehicle.seatCapacity) {
@@ -55,22 +55,34 @@ export const journeyService = {
       );
     }
 
-    const departureAt = new Date(input.departureAt);
-    if (Number.isNaN(departureAt.getTime()) || departureAt <= new Date()) {
-      throw new AppError(400, 'INVALID_DEPARTURE', 'Departure date and time must be in the future');
+    let departureAt: Date | null = null;
+    if (input.departureAt) {
+      departureAt = new Date(input.departureAt);
+      if (Number.isNaN(departureAt.getTime()) || departureAt <= new Date()) {
+        throw new AppError(400, 'INVALID_DEPARTURE', 'Departure date and time must be in the future');
+      }
+    } else if (input.isFlexibleDeparture === false) {
+      throw new AppError(
+        400,
+        'DEPARTURE_REQUIRED',
+        'Provide a departure date and time or enable flexible departure'
+      );
     }
 
     let originName = input.originName;
     let originLat = input.originLat;
     let originLng = input.originLng;
+    let resolvedArea = input.areaName?.trim() || null;
+
     if (input.originLocationId) {
       const loc = await locationsRepository.findById(input.originLocationId);
       if (!loc) {
         throw new AppError(400, 'INVALID_ORIGIN', 'Selected origin location does not exist');
       }
-      originName = loc.name;
-      originLat = Number(loc.latitude);
-      originLng = Number(loc.longitude);
+      if (!originName) originName = loc.name;
+      if (originLat === undefined) originLat = Number(loc.latitude);
+      if (originLng === undefined) originLng = Number(loc.longitude);
+      if (!resolvedArea) resolvedArea = loc.district;
     }
 
     let destinationName = input.destinationName;
@@ -85,9 +97,9 @@ export const journeyService = {
           'Selected destination location does not exist'
         );
       }
-      destinationName = loc.name;
-      destinationLat = Number(loc.latitude);
-      destinationLng = Number(loc.longitude);
+      if (!destinationName) destinationName = loc.name;
+      if (destinationLat === undefined) destinationLat = Number(loc.latitude);
+      if (destinationLng === undefined) destinationLng = Number(loc.longitude);
     }
 
     if (
@@ -101,7 +113,7 @@ export const journeyService = {
       throw new AppError(
         400,
         'MISSING_LOCATIONS',
-        'Origin and destination locations with coordinates are required'
+        'Origin area and destination with coordinates are required'
       );
     }
 
@@ -110,13 +122,16 @@ export const journeyService = {
       vehicleId: vehicle.id,
       originLocationId: input.originLocationId ?? null,
       destinationLocationId: input.destinationLocationId ?? null,
+      areaName: resolvedArea || originName,
       originName,
       originLat,
       originLng,
       destinationName,
       destinationLat,
       destinationLng,
-      pickupDescription: input.pickupDescription,
+      pickupDescription: input.pickupDescription?.trim() || null,
+      pickupRadiusKm: input.pickupRadiusKm ?? 5,
+      isFlexibleDeparture: input.isFlexibleDeparture ?? departureAt === null,
       departureAt,
       totalSeats: input.totalSeats,
       availableSeats: input.totalSeats,
@@ -137,8 +152,10 @@ export const journeyService = {
       throw new AppError(400, 'JOURNEY_LOCKED', 'Only scheduled journeys can be edited');
     }
 
-    let nextDeparture: Date | undefined;
-    if (input.departureAt) {
+    let nextDeparture: Date | null | undefined;
+    if (input.departureAt === null) {
+      nextDeparture = null;
+    } else if (input.departureAt) {
       nextDeparture = new Date(input.departureAt);
       if (Number.isNaN(nextDeparture.getTime()) || nextDeparture <= new Date()) {
         throw new AppError(400, 'INVALID_DEPARTURE', 'Departure date and time must be in the future');
@@ -168,10 +185,15 @@ export const journeyService = {
     }
 
     return journeyRepository.update(journeyId, {
+      ...(input.areaName !== undefined ? { areaName: input.areaName } : {}),
       ...(input.pickupDescription !== undefined
-        ? { pickupDescription: input.pickupDescription }
+        ? { pickupDescription: input.pickupDescription?.trim() || null }
         : {}),
-      ...(nextDeparture ? { departureAt: nextDeparture } : {}),
+      ...(input.pickupRadiusKm !== undefined ? { pickupRadiusKm: input.pickupRadiusKm } : {}),
+      ...(input.isFlexibleDeparture !== undefined
+        ? { isFlexibleDeparture: input.isFlexibleDeparture }
+        : {}),
+      ...(nextDeparture !== undefined ? { departureAt: nextDeparture } : {}),
       ...(input.pricePerSeatRwf !== undefined ? { pricePerSeatRwf: input.pricePerSeatRwf } : {}),
       ...(nextTotalSeats !== undefined ? { totalSeats: nextTotalSeats } : {}),
       ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {}),

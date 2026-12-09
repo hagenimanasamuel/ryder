@@ -54,6 +54,18 @@ enum BookingStatus {
   COMPLETED
 }
 
+enum PaymentMethod {
+  CARD
+  MOMO
+  PAY_ON_MEET
+}
+
+enum PaymentStatus {
+  DEMO_UNAVAILABLE
+  PENDING
+  PAID
+}
+
 enum ReportStatus {
   OPEN
   IN_REVIEW
@@ -77,6 +89,8 @@ model User {
   passengerProfile       PassengerProfile?
   driverProfile          DriverProfile?
   bookings               Booking[]            @relation("PassengerBookings")
+  messagesSent           Message[]            @relation("MessagesSent")
+  messagesReceived       Message[]            @relation("MessagesReceived")
   reportsSubmitted       UserReport[]         @relation("ReportsSubmitted")
   reportsReceived        UserReport[]         @relation("ReportsReceived")
   reportsResolved        UserReport[]         @relation("ReportsResolved")
@@ -186,14 +200,17 @@ model Journey {
   vehicleId             String        @map("vehicle_id") @db.Uuid
   originLocationId      String?       @map("origin_location_id") @db.Uuid
   destinationLocationId String?       @map("destination_location_id") @db.Uuid
+  areaName              String?       @map("area_name")
   originName            String        @map("origin_name")
   originLat             Decimal       @map("origin_lat") @db.Decimal(9, 6)
   originLng             Decimal       @map("origin_lng") @db.Decimal(9, 6)
   destinationName       String        @map("destination_name")
   destinationLat        Decimal       @map("destination_lat") @db.Decimal(9, 6)
   destinationLng        Decimal       @map("destination_lng") @db.Decimal(9, 6)
-  pickupDescription     String        @map("pickup_description")
-  departureAt           DateTime      @map("departure_at") @db.Timestamptz(6)
+  pickupDescription     String?       @map("pickup_description")
+  pickupRadiusKm        Int           @default(5) @map("pickup_radius_km")
+  isFlexibleDeparture   Boolean       @default(true) @map("is_flexible_departure")
+  departureAt           DateTime?     @map("departure_at") @db.Timestamptz(6)
   totalSeats            Int           @map("total_seats")
   availableSeats        Int           @map("available_seats")
   pricePerSeatRwf       Int           @map("price_per_seat_rwf")
@@ -208,6 +225,7 @@ model Journey {
   originLocation      Location?     @relation("JourneyOriginLocation", fields: [originLocationId], references: [id], onDelete: SetNull)
   destinationLocation Location?     @relation("JourneyDestinationLocation", fields: [destinationLocationId], references: [id], onDelete: SetNull)
   bookings            Booking[]
+  messages            Message[]
   reports             UserReport[]
 
   @@index([status, departureAt])
@@ -224,7 +242,12 @@ model Booking {
   seatsRequested         Int           @map("seats_requested")
   totalPriceRwf          Int           @map("total_price_rwf")
   pickupNote             String?       @map("pickup_note")
-  paymentArrangementNote String        @map("payment_arrangement_note")
+  passengerPickupLat     Decimal?      @map("passenger_pickup_lat") @db.Decimal(9, 6)
+  passengerPickupLng     Decimal?      @map("passenger_pickup_lng") @db.Decimal(9, 6)
+  withinPickupRadius     Boolean?      @map("within_pickup_radius")
+  paymentMethod          PaymentMethod @default(MOMO) @map("payment_method")
+  paymentStatus          PaymentStatus @default(DEMO_UNAVAILABLE) @map("payment_status")
+  paymentArrangementNote String?       @map("payment_arrangement_note")
   status                 BookingStatus @default(PENDING)
   respondedAt            DateTime?     @map("responded_at") @db.Timestamptz(6)
   cancelledAt            DateTime?     @map("cancelled_at") @db.Timestamptz(6)
@@ -232,13 +255,36 @@ model Booking {
   createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  journey   Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
-  passenger User         @relation("PassengerBookings", fields: [passengerId], references: [id], onDelete: Cascade)
-  reports   UserReport[]
+  journey  Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  passenger User        @relation("PassengerBookings", fields: [passengerId], references: [id], onDelete: Cascade)
+  messages Message[]
+  reports  UserReport[]
 
   @@index([journeyId, status])
   @@index([passengerId, status])
   @@map("bookings")
+}
+
+model Message {
+  id           String    @id @default(uuid()) @db.Uuid
+  journeyId    String    @map("journey_id") @db.Uuid
+  bookingId    String?   @map("booking_id") @db.Uuid
+  senderId     String    @map("sender_id") @db.Uuid
+  recipientId  String    @map("recipient_id") @db.Uuid
+  body         String
+  sourceLocale Locale    @default(en) @map("source_locale")
+  readAt       DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  journey   Journey  @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  sender    User     @relation("MessagesSent", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User     @relation("MessagesReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([journeyId, createdAt])
+  @@index([bookingId, createdAt])
+  @@index([recipientId, readAt])
+  @@map("messages")
 }
 
 model UserReport {

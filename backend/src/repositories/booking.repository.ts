@@ -1,9 +1,18 @@
+import type { PaymentMethod } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { AppError } from '../utils/appError.js';
 import { journeyInclude, serializeJourney } from './journey.repository.js';
 
-const DIRECT_PAYMENT_NOTE =
-  'Direct passenger-driver payment in RWF upon meeting. Ryder does not process online payments.';
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const bookingInclude = {
   journey: {
@@ -19,9 +28,23 @@ const bookingInclude = {
   },
 } as const;
 
-function serializeBooking<T extends { journey: Parameters<typeof serializeJourney>[0] }>(row: T) {
+function serializeBooking<
+  T extends {
+    journey: Parameters<typeof serializeJourney>[0];
+    passengerPickupLat?: unknown;
+    passengerPickupLng?: unknown;
+  },
+>(row: T) {
   return {
     ...row,
+    passengerPickupLat:
+      row.passengerPickupLat !== null && row.passengerPickupLat !== undefined
+        ? Number(row.passengerPickupLat)
+        : null,
+    passengerPickupLng:
+      row.passengerPickupLng !== null && row.passengerPickupLng !== undefined
+        ? Number(row.passengerPickupLng)
+        : null,
     journey: serializeJourney(row.journey),
   };
 }
@@ -62,20 +85,34 @@ export const bookingRepository = {
     passengerId: string;
     seatsRequested: number;
     pickupNote?: string | null;
+    passengerPickupLat?: number | null;
+    passengerPickupLng?: number | null;
+    paymentMethod: PaymentMethod;
   }) {
     return prisma.$transaction(async (tx) => {
-      // Lock the journey row so status and available seats cannot change concurrently
       const lockedJourneys = await tx.$queryRaw<
         Array<{
           id: string;
           status: string;
           available_seats: number;
           price_per_seat_rwf: number;
-          departure_at: Date;
+          departure_at: Date | null;
+          origin_lat: number;
+          origin_lng: number;
+          pickup_radius_km: number;
           driver_user_id: string;
         }>
       >`
-        SELECT j.id, j.status::text, j.available_seats, j.price_per_seat_rwf, j.departure_at, dp.user_id AS driver_user_id
+        SELECT
+          j.id,
+          j.status::text,
+          j.available_seats,
+          j.price_per_seat_rwf,
+          j.departure_at,
+          j.origin_lat::float8,
+          j.origin_lng::float8,
+          j.pickup_radius_km,
+          dp.user_id AS driver_user_id
         FROM journeys j
         JOIN driver_profiles dp ON dp.id = j.driver_profile_id
         WHERE j.id = ${input.journeyId}::uuid
@@ -92,11 +129,11 @@ export const bookingRepository = {
       }
 
       if (journey.status !== 'SCHEDULED') {
-        throw new AppError(400, 'JOURNEY_NOT_AVAILABLE', 'This journey is no longer accepting requests');
+        throw new AppError(400, 'JOURNEY_NOT_AVAILABLE', 'This trip is no longer accepting requests');
       }
 
-      if (new Date(journey.departure_at) <= new Date()) {
-        throw new AppError(400, 'JOURNEY_DEPARTED', 'This journey has already departed');
+      if (journey.departure_at && new Date(journey.departure_at) <= new Date()) {
+        throw new AppError(400, 'JOURNEY_DEPARTED', 'This trip has already departed');
       }
 
       if (input.seatsRequested > journey.available_seats) {
@@ -118,8 +155,24 @@ export const bookingRepository = {
         throw new AppError(
           409,
           'DUPLICATE_BOOKING',
-          'You already have an active booking request for this journey'
+          'You already have an active booking request for this trip'
         );
+      }
+
+      let withinPickupRadius: boolean | null = null;
+      if (
+        input.passengerPickupLat !== null &&
+        input.passengerPickupLat !== undefined &&
+        input.passengerPickupLng !== null &&
+        input.passengerPickupLng !== undefined
+      ) {
+        const dist = haversineKm(
+          journey.origin_lat,
+          journey.origin_lng,
+          input.passengerPickupLat,
+          input.passengerPickupLng
+        );
+        withinPickupRadius = dist <= journey.pickup_radius_km;
       }
 
       const created = await tx.booking.create({
@@ -129,7 +182,12 @@ export const bookingRepository = {
           seatsRequested: input.seatsRequested,
           totalPriceRwf: input.seatsRequested * journey.price_per_seat_rwf,
           pickupNote: input.pickupNote ?? null,
-          paymentArrangementNote: DIRECT_PAYMENT_NOTE,
+          passengerPickupLat: input.passengerPickupLat ?? null,
+          passengerPickupLng: input.passengerPickupLng ?? null,
+          withinPickupRadius,
+          paymentMethod: input.paymentMethod,
+          paymentStatus: input.paymentMethod === 'PAY_ON_MEET' ? 'PENDING' : 'DEMO_UNAVAILABLE',
+          paymentArrangementNote: null,
           status: 'PENDING',
         },
         include: bookingInclude,
@@ -182,7 +240,7 @@ export const bookingRepository = {
 
       if (input.action === 'ACCEPT') {
         if (row.journey_status !== 'SCHEDULED') {
-          throw new AppError(400, 'JOURNEY_NOT_SCHEDULED', 'Cannot accept bookings for a non-scheduled journey');
+          throw new AppError(400, 'JOURNEY_NOT_SCHEDULED', 'Cannot accept bookings for a non-scheduled trip');
         }
 
         if (row.available_seats < row.seats_requested) {
@@ -260,7 +318,7 @@ export const bookingRepository = {
         throw new AppError(
           400,
           'JOURNEY_CLOSED',
-          'Bookings cannot be cancelled after a journey is completed or cancelled'
+          'Bookings cannot be cancelled after a trip is completed or cancelled'
         );
       }
 

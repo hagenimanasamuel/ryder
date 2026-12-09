@@ -5,6 +5,7 @@ import { prisma } from '../src/config/database.js';
 import { driverRepository } from '../src/repositories/driver.repository.js';
 import { journeyService } from '../src/services/journey.service.js';
 import { adminService } from '../src/services/admin.service.js';
+import { translateMessageText } from '../src/services/translation.service.js';
 import { signAuthToken } from '../src/utils/jwt.js';
 
 describe('Backend domain validation, RBAC, and business rules', () => {
@@ -85,6 +86,8 @@ describe('Backend domain validation, RBAC, and business rules', () => {
         destinationLat: -1.9397,
         destinationLng: 30.0445,
         pickupDescription: 'Main Gate',
+        pickupRadiusKm: 5,
+        isFlexibleDeparture: false,
         departureAt: new Date(Date.now() + 3600_000).toISOString(),
         totalSeats: 6,
         pricePerSeatRwf: 3000,
@@ -101,11 +104,23 @@ describe('Backend domain validation, RBAC, and business rules', () => {
         destinationLat: -1.9397,
         destinationLng: 30.0445,
         pickupDescription: 'Main Gate',
+        pickupRadiusKm: 5,
+        isFlexibleDeparture: false,
         departureAt: new Date(Date.now() - 3600_000).toISOString(),
         totalSeats: 3,
         pricePerSeatRwf: 3000,
       })
     ).rejects.toThrow(/must be in the future/);
+  });
+
+  it('translates Kinyarwanda and Arabic ride messages via Understand service', async () => {
+    const rwToEn = await translateMessageText('Muraho, ndi ku irembo, ndagutegereje', 'rw', 'en');
+    expect(rwToEn.detectedSourceLocale).toBe('rw');
+    expect(rwToEn.translatedText.toLowerCase()).toContain('gate');
+
+    const arToEn = await translateMessageText('أين أنت؟ أنا عند البوابة', 'ar', 'en');
+    expect(arToEn.detectedSourceLocale).toBe('ar');
+    expect(arToEn.translatedText.toLowerCase()).toContain('where are you');
   });
 
   it('prevents admin from suspending or deactivating their own account', async () => {

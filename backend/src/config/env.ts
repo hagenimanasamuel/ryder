@@ -17,8 +17,16 @@ const envSchema = z.object({
   COOKIE_NAME: z.string().default('ryder_session'),
   AUTO_MIGRATE_ON_STARTUP: z
     .enum(['true', 'false'])
-    .default('false')
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  AUTO_SEED_ON_STARTUP: z
+    .enum(['true', 'false'])
+    .default('true')
     .transform((v) => v === 'true'),
+  ADMIN_EMAIL: z.string().trim().email().toLowerCase().optional().or(z.literal('')),
+  ADMIN_PASSWORD: z.string().min(8).optional().or(z.literal('')),
+  ADMIN_NAME: z.string().trim().min(2).default('Ryder Administrator'),
+  TRANSLATE_API_URL: z.string().url().optional().or(z.literal('')),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -35,4 +43,8 @@ if (
   throw new Error('JWT_SECRET must be set explicitly in production');
 }
 
-export const env = parsed.data;
+export const env = {
+  ...parsed.data,
+  AUTO_MIGRATE_ON_STARTUP:
+    parsed.data.AUTO_MIGRATE_ON_STARTUP ?? parsed.data.NODE_ENV !== 'test',
+};

@@ -1,6 +1,7 @@
 import { bookingRepository } from '../repositories/booking.repository.js';
 import { AppError } from '../utils/appError.js';
 import type { CreateBookingInput } from '../validators/booking.validator.js';
+import { eventsHub } from './eventsHub.js';
 
 export const bookingService = {
   listMine(passengerId: string) {
@@ -28,28 +29,60 @@ export const bookingService = {
     return booking;
   },
 
-  createRequest(passengerId: string, input: CreateBookingInput) {
-    return bookingRepository.createRequest({
+  async createRequest(passengerId: string, input: CreateBookingInput) {
+    const booking = await bookingRepository.createRequest({
       journeyId: input.journeyId,
       passengerId,
       seatsRequested: input.seatsRequested,
       pickupNote: input.pickupNote,
+      passengerPickupLat: input.passengerPickupLat,
+      passengerPickupLng: input.passengerPickupLng,
+      paymentMethod: input.paymentMethod,
     });
+
+    eventsHub.emitToUser(booking.journey.driverProfile.userId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+
+    return booking;
   },
 
-  respond(driverUserId: string, bookingId: string, action: 'ACCEPT' | 'REJECT') {
-    return bookingRepository.respondToRequest({
+  async respond(driverUserId: string, bookingId: string, action: 'ACCEPT' | 'REJECT') {
+    const booking = await bookingRepository.respondToRequest({
       bookingId,
       driverUserId,
       action,
     });
+
+    eventsHub.emitToUser(booking.passengerId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+    eventsHub.emitToUser(driverUserId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+
+    return booking;
   },
 
-  cancel(passengerId: string, bookingId: string, reason?: string | null) {
-    return bookingRepository.cancelBooking({
+  async cancel(passengerId: string, bookingId: string, reason?: string | null) {
+    const booking = await bookingRepository.cancelBooking({
       bookingId,
       passengerId,
       reason,
     });
+
+    eventsHub.emitToUser(booking.journey.driverProfile.userId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+    eventsHub.emitToUser(passengerId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+
+    return booking;
   },
 };

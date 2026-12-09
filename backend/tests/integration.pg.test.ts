@@ -156,8 +156,7 @@ describe.skipIf(!hasDatabase)('Live PostgreSQL end-to-end & concurrency integrat
     expect(ines).toBeTruthy();
     expect(kigali).toBeTruthy();
 
-    // 7. Driver publishes a 3-seat journey
-    const futureDate = new Date(Date.now() + 24 * 3600_000).toISOString();
+    // 7. Driver publishes a flexible 3-seat trip (no fixed date/time, optional pickup description, 8 km range)
     const jrnRes = await request(app)
       .post('/api/journeys')
       .set('Cookie', driverCookie)
@@ -165,13 +164,35 @@ describe.skipIf(!hasDatabase)('Live PostgreSQL end-to-end & concurrency integrat
         vehicleId,
         originLocationId: ines!.id,
         destinationLocationId: kigali!.id,
-        pickupDescription: 'INES Main Gate',
-        departureAt: futureDate,
+        areaName: 'Musanze Sub',
+        pickupRadiusKm: 8,
+        isFlexibleDeparture: true,
         totalSeats: 3,
         pricePerSeatRwf: 3500,
       });
     expect(jrnRes.status).toBe(201);
+    expect(jrnRes.body.data.journey.departureAt).toBeNull();
+    expect(jrnRes.body.data.journey.pickupRadiusKm).toBe(8);
     journeyId = jrnRes.body.data.journey.id;
+
+    // 7b. Passenger sends a Kinyarwanda message and driver uses Understand in English
+    const msgRes = await request(app)
+      .post('/api/messages')
+      .set('Cookie', p1Cookie)
+      .send({
+        journeyId,
+        body: 'Muraho, ndi ku irembo',
+        sourceLocale: 'rw',
+      });
+    expect(msgRes.status).toBe(201);
+    const messageId = msgRes.body.data.message.id;
+
+    const understandRes = await request(app)
+      .post(`/api/messages/${messageId}/understand`)
+      .set('Cookie', driverCookie)
+      .send({ targetLocale: 'en' });
+    expect(understandRes.status).toBe(200);
+    expect(understandRes.body.data.translation.translatedText.toLowerCase()).toContain('gate');
 
     // 8. Public ride discovery finds the journey
     const searchRes = await request(app).get('/api/journeys?destination=Kigali');

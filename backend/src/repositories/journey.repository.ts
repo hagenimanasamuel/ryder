@@ -48,35 +48,60 @@ export function serializeJourney(journey: JourneyWithRelations) {
 
 export const journeyRepository = {
   async listPublic(query: ListJourneysQuery) {
-    const where: Prisma.JourneyWhereInput = {
-      status: 'SCHEDULED',
-      availableSeats: { gte: query.minSeats ?? 1 },
-      departureAt: { gte: new Date() },
-    };
+    const andConditions: Prisma.JourneyWhereInput[] = [
+      { status: 'SCHEDULED' },
+      { availableSeats: { gte: query.minSeats ?? 1 } },
+    ];
 
     if (query.originLocationId) {
-      where.originLocationId = query.originLocationId;
+      andConditions.push({ originLocationId: query.originLocationId });
+    }
+
+    if (query.area) {
+      andConditions.push({
+        OR: [
+          { areaName: { contains: query.area, mode: 'insensitive' } },
+          { originName: { contains: query.area, mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (query.destination) {
-      where.destinationName = {
-        contains: query.destination,
-        mode: 'insensitive',
-      };
+      andConditions.push({
+        OR: [
+          { destinationName: { contains: query.destination, mode: 'insensitive' } },
+          { areaName: { contains: query.destination, mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (query.date) {
       const start = new Date(`${query.date}T00:00:00+02:00`);
       const end = new Date(`${query.date}T23:59:59.999+02:00`);
       const now = new Date();
-      where.departureAt = {
-        gte: start > now ? start : now,
-        lte: end,
-      };
+      andConditions.push({
+        OR: [
+          {
+            departureAt: {
+              gte: start > now ? start : now,
+              lte: end,
+            },
+          },
+          { isFlexibleDeparture: true, departureAt: null },
+        ],
+      });
+    } else {
+      andConditions.push({
+        OR: [{ departureAt: null }, { departureAt: { gte: new Date() } }],
+      });
     }
 
-    const orderBy: Prisma.JourneyOrderByWithRelationInput =
-      query.sort === 'cheapest' ? { pricePerSeatRwf: 'asc' } : { departureAt: 'asc' };
+    const where: Prisma.JourneyWhereInput = { AND: andConditions };
+
+    const orderBy: Prisma.JourneyOrderByWithRelationInput[] =
+      query.sort === 'cheapest'
+        ? [{ pricePerSeatRwf: 'asc' }, { createdAt: 'desc' }]
+        : [{ departureAt: 'asc' }, { createdAt: 'desc' }];
 
     const skip = (query.page - 1) * query.limit;
 
@@ -116,7 +141,7 @@ export const journeyRepository = {
           select: { bookings: true },
         },
       },
-      orderBy: { departureAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }],
     });
     return rows.map((row) => ({
       ...serializeJourney(row),
