@@ -13,6 +13,7 @@ import messagesRoutes from './routes/messages.routes.js';
 import eventsRoutes from './routes/events.routes.js';
 import reportsRoutes from './routes/reports.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import walletRoutes from './routes/wallet.routes.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -43,6 +44,7 @@ export function createApp() {
   app.use('/api', eventsRoutes);
   app.use('/api', reportsRoutes);
   app.use('/api', adminRoutes);
+  app.use('/api', walletRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -43,13 +43,26 @@ export function serializeJourney(journey: JourneyWithRelations) {
     originLng: Number(journey.originLng),
     destinationLat: Number(journey.destinationLat),
     destinationLng: Number(journey.destinationLng),
+    currentLat:
+      journey.currentLat !== null && journey.currentLat !== undefined
+        ? Number(journey.currentLat)
+        : null,
+    currentLng:
+      journey.currentLng !== null && journey.currentLng !== undefined
+        ? Number(journey.currentLng)
+        : null,
   };
 }
 
 export const journeyRepository = {
   async listPublic(query: ListJourneysQuery) {
     const andConditions: Prisma.JourneyWhereInput[] = [
-      { status: 'SCHEDULED' },
+      {
+        OR: [
+          { status: 'SCHEDULED' },
+          { status: 'IN_PROGRESS', acceptsEnRoutePickups: true },
+        ],
+      },
       { availableSeats: { gte: query.minSeats ?? 1 } },
     ];
 
@@ -62,6 +75,7 @@ export const journeyRepository = {
         OR: [
           { areaName: { contains: query.area, mode: 'insensitive' } },
           { originName: { contains: query.area, mode: 'insensitive' } },
+          { currentLocationName: { contains: query.area, mode: 'insensitive' } },
         ],
       });
     }
@@ -88,11 +102,16 @@ export const journeyRepository = {
             },
           },
           { isFlexibleDeparture: true, departureAt: null },
+          { status: 'IN_PROGRESS', acceptsEnRoutePickups: true },
         ],
       });
     } else {
       andConditions.push({
-        OR: [{ departureAt: null }, { departureAt: { gte: new Date() } }],
+        OR: [
+          { departureAt: null },
+          { departureAt: { gte: new Date() } },
+          { status: 'IN_PROGRESS', acceptsEnRoutePickups: true },
+        ],
       });
     }
 
@@ -101,7 +120,7 @@ export const journeyRepository = {
     const orderBy: Prisma.JourneyOrderByWithRelationInput[] =
       query.sort === 'cheapest'
         ? [{ pricePerSeatRwf: 'asc' }, { createdAt: 'desc' }]
-        : [{ departureAt: 'asc' }, { createdAt: 'desc' }];
+        : [{ status: 'asc' }, { departureAt: 'asc' }, { createdAt: 'desc' }];
 
     const skip = (query.page - 1) * query.limit;
 
@@ -166,6 +185,39 @@ export const journeyRepository = {
     return serializeJourney(row);
   },
 
+  async updateLiveLocation(id: string, lat: number, lng: number, locationName?: string | null) {
+    const row = await prisma.journey.update({
+      where: { id },
+      data: {
+        currentLat: lat,
+        currentLng: lng,
+        ...(locationName !== undefined ? { currentLocationName: locationName } : {}),
+        locationUpdatedAt: new Date(),
+      },
+      include: journeyInclude,
+    });
+    return serializeJourney(row);
+  },
+
+  async listActiveBookingPassengers(journeyId: string) {
+    const rows = await prisma.booking.findMany({
+      where: {
+        journeyId,
+        status: {
+          in: [
+            'CONFIRMED',
+            'AWAITING_START_CONFIRMATION',
+            'IN_PROGRESS',
+            'ARRIVED_AT_DESTINATION',
+            'AWAITING_COMPLETION_CONFIRMATION',
+          ],
+        },
+      },
+      select: { passengerId: true },
+    });
+    return rows.map((r) => r.passengerId);
+  },
+
   async cancelWithBookings(id: string, reason?: string | null) {
     return prisma.$transaction(async (tx) => {
       const journey = await tx.journey.update({
@@ -180,7 +232,7 @@ export const journeyRepository = {
       await tx.booking.updateMany({
         where: {
           journeyId: id,
-          status: { in: ['PENDING', 'CONFIRMED'] },
+          status: { in: ['PENDING', 'PENDING_PAYMENT', 'CONFIRMED', 'AWAITING_START_CONFIRMATION'] },
         },
         data: {
           status: 'CANCELLED',
@@ -194,24 +246,11 @@ export const journeyRepository = {
   },
 
   async updateStatus(id: string, status: JourneyStatus) {
-    return prisma.$transaction(async (tx) => {
-      const journey = await tx.journey.update({
-        where: { id },
-        data: { status },
-        include: journeyInclude,
-      });
-
-      if (status === 'COMPLETED') {
-        await tx.booking.updateMany({
-          where: {
-            journeyId: id,
-            status: 'CONFIRMED',
-          },
-          data: { status: 'COMPLETED' },
-        });
-      }
-
-      return serializeJourney(journey);
+    const journey = await prisma.journey.update({
+      where: { id },
+      data: { status },
+      include: journeyInclude,
     });
+    return serializeJourney(journey);
   },
 };

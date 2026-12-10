@@ -30,6 +30,7 @@ export const createJourneySchema = z.object({
   destinationLng: rwandaCoordLng.optional(),
   pickupDescription: z.string().trim().max(250).optional().nullable().or(z.literal('')),
   pickupRadiusKm: z.coerce.number().int().min(1).max(30).default(5),
+  acceptsEnRoutePickups: z.boolean().default(true),
   isFlexibleDeparture: z.boolean().default(true),
   departureAt: z
     .string()
@@ -46,6 +47,7 @@ export const updateJourneySchema = z.object({
   areaName: z.string().trim().max(120).optional().nullable(),
   pickupDescription: z.string().trim().max(250).optional().nullable().or(z.literal('')),
   pickupRadiusKm: z.coerce.number().int().min(1).max(30).optional(),
+  acceptsEnRoutePickups: z.boolean().optional(),
   isFlexibleDeparture: z.boolean().optional(),
   departureAt: z
     .string()
@@ -56,6 +58,12 @@ export const updateJourneySchema = z.object({
   pricePerSeatRwf: z.coerce.number().int().min(100).max(500000).optional(),
   totalSeats: z.coerce.number().int().min(1).max(14).optional(),
   description: z.string().trim().max(600).optional().nullable(),
+});
+
+export const updateJourneyLocationSchema = z.object({
+  lat: rwandaCoordLat,
+  lng: rwandaCoordLng,
+  locationName: z.string().trim().max(120).optional().nullable(),
 });
 
 export const cancelJourneySchema = z.object({
@@ -69,3 +77,4 @@ export const updateJourneyStatusSchema = z.object({
 export type ListJourneysQuery = z.infer<typeof listJourneysQuerySchema>;
 export type CreateJourneyInput = z.infer<typeof createJourneySchema>;
 export type UpdateJourneyInput = z.infer<typeof updateJourneySchema>;
+export type UpdateJourneyLocationInput = z.infer<typeof updateJourneyLocationSchema>;

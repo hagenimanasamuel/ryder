@@ -8,6 +8,17 @@ const router = Router();
 router.use('/admin', requireAuth, requireRole('ADMIN'));
 
 router.get('/admin/overview', adminController.overview);
+router.get('/admin/financials', adminController.financials);
+router.patch(
+  '/admin/withdrawals/:id',
+  writeRateLimiter,
+  adminController.processWithdrawal
+);
+router.post(
+  '/admin/disputes/:bookingId/resolve',
+  writeRateLimiter,
+  adminController.resolveDispute
+);
 router.get('/admin/users', adminController.listUsers);
 router.patch('/admin/users/:id/status', writeRateLimiter, adminController.updateUserStatus);
 router.get('/admin/verifications', adminController.listVerifications);

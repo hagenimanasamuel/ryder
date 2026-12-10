@@ -6,7 +6,9 @@ import type {
   CreateJourneyInput,
   ListJourneysQuery,
   UpdateJourneyInput,
+  UpdateJourneyLocationInput,
 } from '../validators/journey.validator.js';
+import { eventsHub } from './eventsHub.js';
 
 export const journeyService = {
   listPublic(query: ListJourneysQuery) {
@@ -131,8 +133,12 @@ export const journeyService = {
       destinationLng,
       pickupDescription: input.pickupDescription?.trim() || null,
       pickupRadiusKm: input.pickupRadiusKm ?? 5,
+      acceptsEnRoutePickups: input.acceptsEnRoutePickups ?? true,
       isFlexibleDeparture: input.isFlexibleDeparture ?? departureAt === null,
       departureAt,
+      currentLat: originLat,
+      currentLng: originLng,
+      currentLocationName: resolvedArea || originName,
       totalSeats: input.totalSeats,
       availableSeats: input.totalSeats,
       pricePerSeatRwf: input.pricePerSeatRwf,
@@ -148,8 +154,8 @@ export const journeyService = {
       throw new AppError(404, 'JOURNEY_NOT_FOUND', 'Journey not found');
     }
 
-    if (journey.status !== 'SCHEDULED') {
-      throw new AppError(400, 'JOURNEY_LOCKED', 'Only scheduled journeys can be edited');
+    if (journey.status !== 'SCHEDULED' && journey.status !== 'IN_PROGRESS') {
+      throw new AppError(400, 'JOURNEY_LOCKED', 'Completed or cancelled trips cannot be edited');
     }
 
     let nextDeparture: Date | null | undefined;
@@ -177,7 +183,7 @@ export const journeyService = {
         throw new AppError(
           400,
           'SEATS_BELOW_BOOKED',
-          `Total seats cannot be reduced below already confirmed seats (${bookedSeats})`
+          `Total seats cannot be reduced below currently occupied seats (${bookedSeats})`
         );
       }
       nextTotalSeats = input.totalSeats;
@@ -190,6 +196,9 @@ export const journeyService = {
         ? { pickupDescription: input.pickupDescription?.trim() || null }
         : {}),
       ...(input.pickupRadiusKm !== undefined ? { pickupRadiusKm: input.pickupRadiusKm } : {}),
+      ...(input.acceptsEnRoutePickups !== undefined
+        ? { acceptsEnRoutePickups: input.acceptsEnRoutePickups }
+        : {}),
       ...(input.isFlexibleDeparture !== undefined
         ? { isFlexibleDeparture: input.isFlexibleDeparture }
         : {}),
@@ -199,6 +208,42 @@ export const journeyService = {
       ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
     });
+  },
+
+  async updateLiveLocation(
+    userId: string,
+    journeyId: string,
+    input: UpdateJourneyLocationInput
+  ) {
+    const driverProfile = await driverRepository.findProfileByUserId(userId);
+    const journey = await journeyRepository.findById(journeyId);
+
+    if (!journey || !driverProfile || journey.driverProfileId !== driverProfile.id) {
+      throw new AppError(404, 'JOURNEY_NOT_FOUND', 'Journey not found');
+    }
+
+    if (journey.status === 'COMPLETED' || journey.status === 'CANCELLED') {
+      throw new AppError(400, 'JOURNEY_CLOSED', 'Cannot update location on a finished trip');
+    }
+
+    const updated = await journeyRepository.updateLiveLocation(
+      journeyId,
+      input.lat,
+      input.lng,
+      input.locationName
+    );
+
+    const passengerIds = await journeyRepository.listActiveBookingPassengers(journeyId);
+    for (const pid of passengerIds) {
+      eventsHub.emitToUser(pid, 'journey:location', {
+        journeyId,
+        lat: input.lat,
+        lng: input.lng,
+        locationName: input.locationName ?? null,
+      });
+    }
+
+    return updated;
   },
 
   async cancel(userId: string, journeyId: string, reason?: string | null) {

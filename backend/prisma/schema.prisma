@@ -48,10 +48,17 @@ enum JourneyStatus {
 
 enum BookingStatus {
   PENDING
+  PENDING_PAYMENT
   CONFIRMED
   REJECTED
-  CANCELLED
+  AWAITING_START_CONFIRMATION
+  IN_PROGRESS
+  ARRIVED_AT_DESTINATION
+  AWAITING_COMPLETION_CONFIRMATION
   COMPLETED
+  DISPUTED
+  CANCELLED
+  REFUNDED
 }
 
 enum PaymentMethod {
@@ -63,7 +70,26 @@ enum PaymentMethod {
 enum PaymentStatus {
   DEMO_UNAVAILABLE
   PENDING
+  HELD
+  RELEASED
   PAID
+  REFUNDED
+}
+
+enum WalletTransactionType {
+  TRIP_PENDING_HOLD
+  TRIP_EARNING_RELEASED
+  WITHDRAWAL_REQUEST
+  WITHDRAWAL_PROCESSING_FEE
+  WITHDRAWAL_COMMISSION
+  REFUND_REVERSAL
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  PAID
+  REJECTED
 }
 
 enum ReportStatus {
@@ -95,6 +121,7 @@ model User {
   reportsReceived        UserReport[]         @relation("ReportsReceived")
   reportsResolved        UserReport[]         @relation("ReportsResolved")
   driverVerificationsRev DriverVerification[] @relation("VerificationReviewer")
+  withdrawalsProcessed   WithdrawalRequest[]  @relation("WithdrawalProcessor")
   notifications          Notification[]
 
   @@index([role, status])
@@ -133,6 +160,7 @@ model DriverProfile {
   vehicles      Vehicle[]
   journeys      Journey[]
   verifications DriverVerification[]
+  wallet        DriverWallet?
 
   @@index([verificationStatus])
   @@map("driver_profiles")
@@ -209,8 +237,13 @@ model Journey {
   destinationLng        Decimal       @map("destination_lng") @db.Decimal(9, 6)
   pickupDescription     String?       @map("pickup_description")
   pickupRadiusKm        Int           @default(5) @map("pickup_radius_km")
+  acceptsEnRoutePickups Boolean       @default(true) @map("accepts_en_route_pickups")
   isFlexibleDeparture   Boolean       @default(true) @map("is_flexible_departure")
   departureAt           DateTime?     @map("departure_at") @db.Timestamptz(6)
+  currentLat            Decimal?      @map("current_lat") @db.Decimal(9, 6)
+  currentLng            Decimal?      @map("current_lng") @db.Decimal(9, 6)
+  currentLocationName   String?       @map("current_location_name")
+  locationUpdatedAt     DateTime?     @map("location_updated_at") @db.Timestamptz(6)
   totalSeats            Int           @map("total_seats")
   availableSeats        Int           @map("available_seats")
   pricePerSeatRwf       Int           @map("price_per_seat_rwf")
@@ -236,33 +269,119 @@ model Journey {
 }
 
 model Booking {
-  id                     String        @id @default(uuid()) @db.Uuid
-  journeyId              String        @map("journey_id") @db.Uuid
-  passengerId            String        @map("passenger_id") @db.Uuid
-  seatsRequested         Int           @map("seats_requested")
-  totalPriceRwf          Int           @map("total_price_rwf")
-  pickupNote             String?       @map("pickup_note")
-  passengerPickupLat     Decimal?      @map("passenger_pickup_lat") @db.Decimal(9, 6)
-  passengerPickupLng     Decimal?      @map("passenger_pickup_lng") @db.Decimal(9, 6)
-  withinPickupRadius     Boolean?      @map("within_pickup_radius")
-  paymentMethod          PaymentMethod @default(MOMO) @map("payment_method")
-  paymentStatus          PaymentStatus @default(DEMO_UNAVAILABLE) @map("payment_status")
-  paymentArrangementNote String?       @map("payment_arrangement_note")
-  status                 BookingStatus @default(PENDING)
-  respondedAt            DateTime?     @map("responded_at") @db.Timestamptz(6)
-  cancelledAt            DateTime?     @map("cancelled_at") @db.Timestamptz(6)
-  cancellationReason     String?       @map("cancellation_reason")
-  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                      String        @id @default(uuid()) @db.Uuid
+  journeyId               String        @map("journey_id") @db.Uuid
+  passengerId             String        @map("passenger_id") @db.Uuid
+  seatsRequested          Int           @map("seats_requested")
+  totalPriceRwf           Int           @map("total_price_rwf")
+  pickupNote              String?       @map("pickup_note")
+  passengerPickupLat      Decimal?      @map("passenger_pickup_lat") @db.Decimal(9, 6)
+  passengerPickupLng      Decimal?      @map("passenger_pickup_lng") @db.Decimal(9, 6)
+  passengerDropoffName    String?       @map("passenger_dropoff_name")
+  passengerDropoffLat     Decimal?      @map("passenger_dropoff_lat") @db.Decimal(9, 6)
+  passengerDropoffLng     Decimal?      @map("passenger_dropoff_lng") @db.Decimal(9, 6)
+  withinPickupRadius      Boolean?      @map("within_pickup_radius")
+  paymentMethod           PaymentMethod @default(MOMO) @map("payment_method")
+  paymentStatus           PaymentStatus @default(HELD) @map("payment_status")
+  paymentArrangementNote  String?       @map("payment_arrangement_note")
+  receiptNumber           String?       @unique @map("receipt_number")
+  paidAt                  DateTime?     @map("paid_at") @db.Timestamptz(6)
+  status                  BookingStatus @default(PENDING)
+  respondedAt             DateTime?     @map("responded_at") @db.Timestamptz(6)
+  startRequestedAt        DateTime?     @map("start_requested_at") @db.Timestamptz(6)
+  startedAt               DateTime?     @map("started_at") @db.Timestamptz(6)
+  arrivedAt               DateTime?     @map("arrived_at") @db.Timestamptz(6)
+  driverCompletedAt       DateTime?     @map("driver_completed_at") @db.Timestamptz(6)
+  autoCompleteAt          DateTime?     @map("auto_complete_at") @db.Timestamptz(6)
+  completedAt             DateTime?     @map("completed_at") @db.Timestamptz(6)
+  completedBy             String?       @map("completed_by")
+  disputedAt              DateTime?     @map("disputed_at") @db.Timestamptz(6)
+  disputeReason           String?       @map("dispute_reason")
+  lastPassengerLat        Decimal?      @map("last_passenger_lat") @db.Decimal(9, 6)
+  lastPassengerLng        Decimal?      @map("last_passenger_lng") @db.Decimal(9, 6)
+  lastPassengerAccuracyM  Int?          @map("last_passenger_accuracy_m")
+  lastPassengerLocationAt DateTime?     @map("last_passenger_location_at") @db.Timestamptz(6)
+  distanceToDestinationM  Int?          @map("distance_to_destination_m")
+  arrivalVerifiedByGps    Boolean       @default(false) @map("arrival_verified_by_gps")
+  manualFallbackUsed      Boolean       @default(false) @map("manual_fallback_used")
+  paymentReleasedAt       DateTime?     @map("payment_released_at") @db.Timestamptz(6)
+  cancelledAt             DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason      String?       @map("cancellation_reason")
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  journey  Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
-  passenger User        @relation("PassengerBookings", fields: [passengerId], references: [id], onDelete: Cascade)
-  messages Message[]
-  reports  UserReport[]
+  journey            Journey             @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  passenger          User                @relation("PassengerBookings", fields: [passengerId], references: [id], onDelete: Cascade)
+  messages           Message[]
+  reports            UserReport[]
+  walletTransactions WalletTransaction[]
 
   @@index([journeyId, status])
   @@index([passengerId, status])
+  @@index([status, autoCompleteAt])
   @@map("bookings")
+}
+
+model DriverWallet {
+  id                  String   @id @default(uuid()) @db.Uuid
+  driverProfileId     String   @unique @map("driver_profile_id") @db.Uuid
+  pendingBalanceRwf   Int      @default(0) @map("pending_balance_rwf")
+  availableBalanceRwf Int      @default(0) @map("available_balance_rwf")
+  totalEarnedRwf      Int      @default(0) @map("total_earned_rwf")
+  totalWithdrawnRwf   Int      @default(0) @map("total_withdrawn_rwf")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  driverProfile DriverProfile       @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
+  transactions  WalletTransaction[]
+  withdrawals   WithdrawalRequest[]
+
+  @@map("driver_wallets")
+}
+
+model WalletTransaction {
+  id             String                @id @default(uuid()) @db.Uuid
+  walletId       String                @map("wallet_id") @db.Uuid
+  bookingId      String?               @map("booking_id") @db.Uuid
+  withdrawalId   String?               @map("withdrawal_id") @db.Uuid
+  type           WalletTransactionType
+  amountRwf      Int                   @map("amount_rwf")
+  description    String
+  idempotencyKey String                @unique @map("idempotency_key")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  wallet     DriverWallet       @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  booking    Booking?           @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  withdrawal WithdrawalRequest? @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+
+  @@index([walletId, createdAt])
+  @@map("wallet_transactions")
+}
+
+model WithdrawalRequest {
+  id                 String           @id @default(uuid()) @db.Uuid
+  walletId           String           @map("wallet_id") @db.Uuid
+  grossAmountRwf     Int              @map("gross_amount_rwf")
+  processingFeeRwf   Int              @map("processing_fee_rwf")
+  ryderCommissionRwf Int              @map("ryder_commission_rwf")
+  netPayoutRwf       Int              @map("net_payout_rwf")
+  payoutMethod       PaymentMethod    @default(MOMO) @map("payout_method")
+  payoutDestination  String           @map("payout_destination")
+  status             WithdrawalStatus @default(PENDING)
+  processedById      String?          @map("processed_by_id") @db.Uuid
+  processedAt        DateTime?        @map("processed_at") @db.Timestamptz(6)
+  referenceCode      String?          @map("reference_code")
+  notes              String?
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  wallet       DriverWallet        @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  processedBy  User?               @relation("WithdrawalProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+  transactions WalletTransaction[]
+
+  @@index([walletId, createdAt])
+  @@index([status, createdAt])
+  @@map("withdrawal_requests")
 }
 
 model Message {

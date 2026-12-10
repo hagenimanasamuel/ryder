@@ -5,6 +5,7 @@ import {
   cancelJourneySchema,
   createJourneySchema,
   listJourneysQuerySchema,
+  updateJourneyLocationSchema,
   updateJourneySchema,
   updateJourneyStatusSchema,
 } from '../validators/journey.validator.js';
@@ -57,6 +58,20 @@ export const journeyController = {
     try {
       const input = updateJourneySchema.parse(req.body);
       const journey = await journeyService.update(req.user!.id, String(req.params.id), input);
+      sendSuccess(res, { journey });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateLiveLocation(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = updateJourneyLocationSchema.parse(req.body);
+      const journey = await journeyService.updateLiveLocation(
+        req.user!.id,
+        String(req.params.id),
+        input
+      );
       sendSuccess(res, { journey });
     } catch (err) {
       next(err);

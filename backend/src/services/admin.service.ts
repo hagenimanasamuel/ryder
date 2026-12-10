@@ -1,12 +1,49 @@
-import type { AccountStatus, ReportStatus } from '@prisma/client';
+import type { AccountStatus, ReportStatus, WithdrawalStatus } from '@prisma/client';
 import { adminRepository } from '../repositories/admin.repository.js';
 import { journeyRepository } from '../repositories/journey.repository.js';
+import { walletRepository } from '../repositories/wallet.repository.js';
 import { AppError } from '../utils/appError.js';
 import { eventsHub } from './eventsHub.js';
 
 export const adminService = {
   getOverview() {
     return adminRepository.getOverview();
+  },
+
+  getFinancials() {
+    return adminRepository.getFinancialSummary();
+  },
+
+  async processWithdrawal(input: {
+    adminId: string;
+    withdrawalId: string;
+    status: Extract<WithdrawalStatus, 'APPROVED' | 'PAID' | 'REJECTED'>;
+    referenceCode?: string | null;
+    notes?: string | null;
+  }) {
+    const updated = await walletRepository.processWithdrawalByAdmin(input);
+    return updated;
+  },
+
+  async resolveDispute(input: {
+    bookingId: string;
+    adminId: string;
+    resolution: 'RELEASE_TO_DRIVER' | 'REFUND_PASSENGER';
+    notes?: string | null;
+  }) {
+    const booking = await adminRepository.resolveDispute(input);
+    eventsHub.emitToUser(booking.passengerId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+    eventsHub.emitToUser(booking.journey.driverProfile.userId, 'booking:updated', {
+      bookingId: booking.id,
+      status: booking.status,
+    });
+    eventsHub.emitToUser(booking.journey.driverProfile.userId, 'wallet:updated', {
+      bookingId: booking.id,
+    });
+    return booking;
   },
 
   listUsers() {

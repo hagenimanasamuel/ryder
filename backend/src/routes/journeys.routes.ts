@@ -23,6 +23,13 @@ router.patch(
   writeRateLimiter,
   journeyController.update
 );
+router.patch(
+  '/journeys/:id/location',
+  requireAuth,
+  requireRole('DRIVER', 'ADMIN'),
+  writeRateLimiter,
+  journeyController.updateLiveLocation
+);
 router.post(
   '/journeys/:id/cancel',
   requireAuth,

@@ -15,6 +15,10 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16).default('dev-only-jwt-secret-change-in-production'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   COOKIE_NAME: z.string().default('ryder_session'),
+  DESTINATION_GEOFENCE_METERS: z.coerce.number().int().min(50).max(2000).default(200),
+  COMPLETION_GRACE_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+  PROCESSING_FEE_BPS: z.coerce.number().int().min(0).max(2000).default(500),
+  RYDER_COMMISSION_BPS: z.coerce.number().int().min(0).max(2000).default(500),
   AUTO_MIGRATE_ON_STARTUP: z
     .enum(['true', 'false'])
     .optional()

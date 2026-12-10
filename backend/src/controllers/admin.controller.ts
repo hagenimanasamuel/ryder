@@ -2,6 +2,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { adminService } from '../services/admin.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import {
+  processWithdrawalSchema,
+  resolveDisputeSchema,
   resolveReportSchema,
   reviewVerificationSchema,
   updateUserStatusSchema,
@@ -13,6 +15,46 @@ export const adminController = {
     try {
       const overview = await adminService.getOverview();
       sendSuccess(res, { overview });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async financials(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const financials = await adminService.getFinancials();
+      sendSuccess(res, financials);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async processWithdrawal(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = processWithdrawalSchema.parse(req.body);
+      const withdrawal = await adminService.processWithdrawal({
+        adminId: req.user!.id,
+        withdrawalId: String(req.params.id),
+        status: input.status,
+        referenceCode: input.referenceCode,
+        notes: input.notes,
+      });
+      sendSuccess(res, { withdrawal });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async resolveDispute(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = resolveDisputeSchema.parse(req.body);
+      const booking = await adminService.resolveDispute({
+        bookingId: String(req.params.bookingId),
+        adminId: req.user!.id,
+        resolution: input.resolution,
+        notes: input.notes,
+      });
+      sendSuccess(res, { booking });
     } catch (err) {
       next(err);
     }

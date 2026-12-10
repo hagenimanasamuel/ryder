@@ -24,4 +24,33 @@ router.post(
 );
 router.post('/bookings/:id/cancel', requireAuth, writeRateLimiter, bookingController.cancel);
 
+router.post(
+  '/bookings/:id/request-start',
+  requireAuth,
+  requireRole('DRIVER', 'ADMIN'),
+  writeRateLimiter,
+  bookingController.requestStart
+);
+router.post(
+  '/bookings/:id/confirm-start',
+  requireAuth,
+  writeRateLimiter,
+  bookingController.confirmStart
+);
+router.post('/bookings/:id/location', requireAuth, bookingController.updateLocation);
+router.post(
+  '/bookings/:id/passenger-complete',
+  requireAuth,
+  writeRateLimiter,
+  bookingController.passengerComplete
+);
+router.post(
+  '/bookings/:id/driver-complete',
+  requireAuth,
+  requireRole('DRIVER', 'ADMIN'),
+  writeRateLimiter,
+  bookingController.driverComplete
+);
+router.post('/bookings/:id/dispute', requireAuth, writeRateLimiter, bookingController.dispute);
+
 export default router;
