@@ -9,10 +9,13 @@ import {
 } from '../validators/auth.validator.js';
 
 function sessionCookieOptions(): CookieOptions {
+  const isProduction = env.NODE_ENV === 'production';
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    // Use 'none' for cross-origin cookies (required when frontend/backend are on different domains)
+    // Use 'lax' for same-origin (local development)
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   };
@@ -42,10 +45,11 @@ export const authController = {
   },
 
   async logout(_req: Request, res: Response) {
+    const isProduction = env.NODE_ENV === 'production';
     res.clearCookie(env.COOKIE_NAME, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: env.NODE_ENV === 'production',
+      sameSite: isProduction ? 'none' : 'lax',
+      secure: isProduction,
       path: '/',
     });
     sendSuccess(res, { loggedOut: true });

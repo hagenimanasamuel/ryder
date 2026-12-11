@@ -6,7 +6,10 @@ dotenv.config();
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  // Comma-separated list of allowed frontend origins (e.g. "https://ryder-frontend.onrender.com,https://ryder.app")
+  // In production, this MUST be set to your actual frontend URL(s). Do not use "*".
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // Must be 'true' when running behind a proxy (e.g. Render, Heroku, nginx) to trust X-Forwarded-* headers
   TRUST_PROXY: z
     .enum(['true', 'false'])
     .default('false')
