@@ -1,0 +1,63 @@
+services:
+  # ─── Backend API (Web Service) ───
+  - type: web
+    name: ryder-backend
+    runtime: node
+    plan: free
+    region: frankfurt  # or your preferred region
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CORS_ORIGIN
+        # Replace with your actual frontend URL after first deploy
+        fromService:
+          type: pserv
+          name: ryder-frontend
+          property: hostnames
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ryder-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@ryder.rw
+      - key: ADMIN_NAME
+        value: Ryder Administrator
+      - key: AUTO_MIGRATE_ON_STARTUP
+        value: "true"
+      - key: AUTO_SEED_ON_STARTUP
+        value: "false"
+    healthCheckPath: /api/health
+
+  # ─── Frontend (Static Site) ───
+  - type: pserv
+    name: ryder-frontend
+    runtime: static
+    plan: free
+    region: frankfurt  # same region as backend for low latency
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    pullRequestPreviewsEnabled: true
+    envVars:
+      - key: VITE_API_BASE_URL
+        # Points to the backend web service
+        fromService:
+          type: web
+          name: ryder-backend
+          property: hostnames
+
+  # ─── PostgreSQL Database ───
+  - type: pserv
+    name: ryder-db
+    runtime: postgres
+    plan: free
+    region: frankfurt
+    # PostgreSQL version 16+
+    postgresMajorVersion: 16
