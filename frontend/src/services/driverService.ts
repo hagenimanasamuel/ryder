@@ -1,4 +1,11 @@
-import type { DriverProfileSummary, Journey, Vehicle } from '../types/api.ts';
+import type {
+  DriverProfileSummary,
+  DriverWalletResponse,
+  Journey,
+  PaymentMethod,
+  Vehicle,
+  WithdrawalRequest,
+} from '../types/api.ts';
 import { apiRequest } from './apiClient.ts';
 
 export interface DriverProfileResponse extends DriverProfileSummary {
@@ -90,6 +97,7 @@ export const driverService = {
     destinationLng?: number;
     pickupDescription?: string | null;
     pickupRadiusKm?: number;
+    acceptsEnRoutePickups?: boolean;
     isFlexibleDeparture?: boolean;
     departureAt?: string | null;
     totalSeats: number;
@@ -117,5 +125,36 @@ export const driverService = {
       body: JSON.stringify({ status }),
     });
     return data.journey;
+  },
+
+  async updateJourneyLocation(
+    id: string,
+    payload: { lat: number; lng: number; locationName?: string | null }
+  ): Promise<Journey> {
+    const { data } = await apiRequest<{ journey: Journey }>(`/journeys/${id}/location`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    return data.journey;
+  },
+
+  async getWallet(): Promise<DriverWalletResponse> {
+    const { data } = await apiRequest<DriverWalletResponse>('/driver/wallet');
+    return data;
+  },
+
+  async requestWithdrawal(payload: {
+    grossAmountRwf: number;
+    payoutMethod: PaymentMethod;
+    payoutDestination: string;
+  }): Promise<WithdrawalRequest> {
+    const { data } = await apiRequest<{ withdrawal: WithdrawalRequest }>(
+      '/driver/wallet/withdraw',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    return data.withdrawal;
   },
 };

@@ -23,6 +23,9 @@ export const bookingsService = {
     pickupNote?: string;
     passengerPickupLat?: number | null;
     passengerPickupLng?: number | null;
+    passengerDropoffLat?: number | null;
+    passengerDropoffLng?: number | null;
+    passengerDropoffName?: string | null;
     paymentMethod?: PaymentMethod;
   }): Promise<Booking> {
     const { data } = await apiRequest<{ booking: Booking }>('/bookings', {
@@ -42,6 +45,72 @@ export const bookingsService = {
 
   async cancel(id: string, reason?: string): Promise<Booking> {
     const { data } = await apiRequest<{ booking: Booking }>(`/bookings/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+    return data.booking;
+  },
+
+  async requestStart(id: string): Promise<Booking> {
+    const { data } = await apiRequest<{ booking: Booking }>(`/bookings/${id}/request-start`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    return data.booking;
+  },
+
+  async confirmStart(id: string): Promise<Booking> {
+    const { data } = await apiRequest<{ booking: Booking }>(`/bookings/${id}/confirm-start`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    return data.booking;
+  },
+
+  async updateLocation(
+    id: string,
+    payload: { lat: number; lng: number; accuracyM?: number | null }
+  ): Promise<{ booking: Booking; ignoredInaccurate: boolean; arrived: boolean }> {
+    const { data } = await apiRequest<{
+      booking: Booking;
+      ignoredInaccurate: boolean;
+      arrived: boolean;
+    }>(`/bookings/${id}/location`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return data;
+  },
+
+  async passengerComplete(id: string): Promise<{ booking: Booking; alreadyCompleted: boolean }> {
+    const { data } = await apiRequest<{ booking: Booking; alreadyCompleted: boolean }>(
+      `/bookings/${id}/passenger-complete`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+    return data;
+  },
+
+  async driverComplete(
+    id: string,
+    payload: {
+      manualFallback?: boolean;
+      lat?: number | null;
+      lng?: number | null;
+      accuracyM?: number | null;
+    } = {}
+  ): Promise<Booking> {
+    const { data } = await apiRequest<{ booking: Booking }>(`/bookings/${id}/driver-complete`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return data.booking;
+  },
+
+  async dispute(id: string, reason: string): Promise<Booking> {
+    const { data } = await apiRequest<{ booking: Booking }>(`/bookings/${id}/dispute`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });

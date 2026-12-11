@@ -56,7 +56,7 @@
     "backHome": "Subira ku rugendo"
   },
   "footer": {
-    "tagline": "Gusangira imyanya mu modoka bwite"
+    "copyright": "© {{year}} Ryder. Uburenganzira bwose burarinzwe."
   },
   "static": {
     "aboutTitle": "Ibyerekeye Ryder",

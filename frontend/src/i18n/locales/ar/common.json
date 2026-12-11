@@ -56,7 +56,7 @@
     "backHome": "العودة إلى اكتشاف الرحلات"
   },
   "footer": {
-    "tagline": "مشاركة مقاعد السيارات الخاصة"
+    "copyright": "© {{year}} Ryder. جميع الحقوق محفوظة."
   },
   "static": {
     "aboutTitle": "حول Ryder",

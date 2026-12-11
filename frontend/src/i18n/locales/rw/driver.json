@@ -1,12 +1,13 @@
 {
   "dashboard": {
     "title": "Urubuga rw'umushoferi",
-    "subtitle": "Genzura ingendo, ubusabe bw'abagenzi, ubutumwa, imodoka, n'iyemezwa.",
+    "subtitle": "Genzura ingendo, abagenzi, aho uherereye, umukoba, n'iyemezwa.",
     "tabs": {
       "overview": "Incamake",
       "publish": "Tangaza urugendo",
       "trips": "Ingendo zanjye",
       "requests": "Ubusabe",
+      "wallet": "Umukoba & Kubikuza",
       "messages": "Ubutumwa",
       "vehicles": "Imodoka",
       "profile": "Umwirondoro & Kwemezwa"
@@ -55,6 +56,7 @@
     "pickupRadiusKm": "Intera yo gufatiramo abagenzi (km {{km}})",
     "pickCenterOnMap": "Kanda ku ikarita uhindure agace k'ibanze",
     "flexibleDeparture": "Isaha yumvikanwaho (nta tariki cyangwa isaha ihoraho)",
+    "acceptsEnRoutePickups": "Emera abagenzi bafata imyanya mu nzira (imyanya irasubizwa iyo umugenzi avuyemo)",
     "departureDate": "Itariki yo guhaguruka (si itegeko)",
     "departureTime": "Isaha yo guhaguruka (si itegeko)",
     "totalSeats": "Imyanya itangwa",
@@ -64,6 +66,9 @@
     "cancelJourney": "Hagarika urugendo",
     "markInProgress": "Tangira urugendo",
     "markCompleted": "Emeza ko rwarangiye",
+    "shareLiveLocation": "Erekana aho imodoka igeze",
+    "liveLocationShared": "Aho ugeze ubu: {{name}}",
+    "liveLocationPlaceholder": "Izina ry'aho ugeze (urugero: Rulindo Base)",
     "status": {
       "SCHEDULED": "Iraboneka",
       "IN_PROGRESS": "Ruri mu nzira",
@@ -72,7 +77,7 @@
     }
   },
   "requests": {
-    "title": "Ubusabe bw'imyanya",
+    "title": "Ubusabe bw'imyanya n'abagenzi bari mu rugendo",
     "empty": "Nta busabe bw'abagenzi buraboneka.",
     "accept": "Emeza",
     "reject": "Anga",
@@ -81,5 +86,34 @@
     "pickupPinProvided": "Umugenzi yasangiye aho ari ku ikarita",
     "withinRange": "Biri mu ntera yawe",
     "outsideRange": "Birenze intera washyizeho"
+  },
+  "wallet": {
+    "title": "Umukoba w'umushoferi",
+    "pendingBalance": "Amafaranga ategereje",
+    "availableBalance": "Ayashobora kubikuzwa",
+    "totalEarned": "Yose yarekuwe",
+    "totalWithdrawn": "Yose yabikujwe",
+    "withdrawTitle": "Saba kubikuza",
+    "amountLabel": "Amafaranga yo kubikuza (RWF)",
+    "methodLabel": "Uburyo bwo kubikuza",
+    "destinationLabel": "Numero ya MoMo cyangwa konti",
+    "destinationPlaceholder": "Urugero: 0788000000",
+    "feePreviewTitle": "Ibarurishamibare ryo kubikuza",
+    "processingFeeLine": "Ikiguzi cyo kwishyura ({{pct}}%): {{amount}} RWF",
+    "commissionLine": "Komisiyo ya Ryder ({{pct}}%): {{amount}} RWF",
+    "totalDeductionsLine": "Byose bikatwa ({{pct}}%): {{amount}} RWF",
+    "netPayoutLine": "Amafaranga azakugeraho: {{amount}} RWF",
+    "withdrawButton": "Ohereza ubusabe bwo kubikuza",
+    "withdrawSuccess": "Ubusabe bwo kubikuza bwoherejwe.",
+    "ledgerTitle": "Urutonde rw'ibikorwa by'amafaranga",
+    "withdrawalsTitle": "Amateka yo kubikuza",
+    "emptyLedger": "Nta bikorwa by'amafaranga biraba.",
+    "emptyWithdrawals": "Nta busabe bwo kubikuza burakorwa.",
+    "status": {
+      "PENDING": "Bitegereje",
+      "APPROVED": "Byemejwe",
+      "PAID": "Byoherejwe",
+      "REJECTED": "Byanzwe"
+    }
   }
 }

@@ -4,10 +4,35 @@ export type UserRole = 'PASSENGER' | 'DRIVER' | 'ADMIN';
 export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 export type DriverVerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 export type JourneyStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED' | 'COMPLETED';
+export type BookingStatus =
+  | 'PENDING_PAYMENT'
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'AWAITING_START_CONFIRMATION'
+  | 'IN_PROGRESS'
+  | 'ARRIVED_AT_DESTINATION'
+  | 'AWAITING_COMPLETION_CONFIRMATION'
+  | 'COMPLETED'
+  | 'DISPUTED'
+  | 'CANCELLED'
+  | 'REFUNDED';
 export type PaymentMethod = 'CARD' | 'MOMO' | 'PAY_ON_MEET';
-export type PaymentStatus = 'DEMO_UNAVAILABLE' | 'PENDING' | 'PAID';
+export type PaymentStatus =
+  | 'DEMO_UNAVAILABLE'
+  | 'PENDING'
+  | 'HELD'
+  | 'PAID'
+  | 'RELEASED'
+  | 'REFUNDED';
 export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
+export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED';
+export type WalletTransactionType =
+  | 'TRIP_PENDING_HOLD'
+  | 'TRIP_EARNING_RELEASED'
+  | 'WITHDRAWAL_REQUEST'
+  | 'WITHDRAWAL_PROCESSING_FEE'
+  | 'WITHDRAWAL_COMMISSION'
+  | 'REFUND_REVERSAL';
 
 export interface PassengerProfile {
   id: string;
@@ -81,6 +106,11 @@ export interface Journey {
   destinationLng: number;
   pickupDescription: string | null;
   pickupRadiusKm: number;
+  acceptsEnRoutePickups: boolean;
+  currentLat: number | null;
+  currentLng: number | null;
+  currentLocationName: string | null;
+  locationUpdatedAt: string | null;
   isFlexibleDeparture: boolean;
   departureAt: string | null;
   totalSeats: number;
@@ -121,12 +151,34 @@ export interface Booking {
   pickupNote: string | null;
   passengerPickupLat: number | null;
   passengerPickupLng: number | null;
+  passengerDropoffLat: number | null;
+  passengerDropoffLng: number | null;
+  passengerDropoffName: string | null;
   withinPickupRadius: boolean | null;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paymentArrangementNote: string | null;
+  receiptNumber: string | null;
+  paidAt: string | null;
   status: BookingStatus;
   respondedAt: string | null;
+  startRequestedAt: string | null;
+  startedAt: string | null;
+  arrivedAt: string | null;
+  driverCompletedAt: string | null;
+  autoCompleteAt: string | null;
+  completedAt: string | null;
+  completedBy: string | null;
+  disputedAt: string | null;
+  disputeReason: string | null;
+  lastPassengerLat: number | null;
+  lastPassengerLng: number | null;
+  lastPassengerAccuracyM: number | null;
+  lastPassengerLocationAt: string | null;
+  distanceToDestinationM: number | null;
+  arrivalVerifiedByGps: boolean;
+  manualFallbackUsed: boolean;
+  paymentReleasedAt: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
   createdAt: string;
@@ -136,6 +188,62 @@ export interface Booking {
     fullName: string;
     email: string;
     phone: string | null;
+  };
+}
+
+export interface WalletTransaction {
+  id: string;
+  walletId: string;
+  bookingId: string | null;
+  withdrawalId: string | null;
+  type: WalletTransactionType;
+  amountRwf: number;
+  description: string;
+  createdAt: string;
+}
+
+export interface WithdrawalRequest {
+  id: string;
+  walletId: string;
+  grossAmountRwf: number;
+  processingFeeRwf: number;
+  ryderCommissionRwf: number;
+  netPayoutRwf: number;
+  payoutMethod: PaymentMethod;
+  payoutDestination: string;
+  status: WithdrawalStatus;
+  referenceCode: string | null;
+  notes: string | null;
+  processedAt: string | null;
+  createdAt: string;
+  wallet?: {
+    driverProfile: {
+      id: string;
+      user: {
+        id: string;
+        fullName: string;
+        email: string;
+        phone: string | null;
+      };
+    };
+  };
+}
+
+export interface DriverWalletResponse {
+  wallet: {
+    id: string;
+    driverProfileId: string;
+    pendingBalanceRwf: number;
+    availableBalanceRwf: number;
+    totalEarnedRwf: number;
+    totalWithdrawnRwf: number;
+    transactions: WalletTransaction[];
+    withdrawals: WithdrawalRequest[];
+  };
+  rates: {
+    processingFeeBps: number;
+    ryderCommissionBps: number;
+    totalWithdrawalDeductionBps: number;
   };
 }
 

@@ -7,6 +7,7 @@ import type {
   UserReport,
   UserRole,
   Vehicle,
+  WithdrawalRequest,
 } from '../types/api.ts';
 import { apiRequest } from './apiClient.ts';
 
@@ -16,6 +17,37 @@ export interface AdminOverview {
   scheduledJourneysCount: number;
   bookingsCount: number;
   openReportsCount: number;
+  openDisputesCount: number;
+}
+
+export interface AdminFinancialsResponse {
+  rates: {
+    processingFeeBps: number;
+    ryderCommissionBps: number;
+    totalWithdrawalDeductionBps: number;
+  };
+  summary: {
+    grossEnteredRwf: number;
+    enteredBookingsCount: number;
+    escrowHeldRwf: number;
+    escrowHeldCount: number;
+    releasedGrossRwf: number;
+    releasedCount: number;
+    driverPendingTotalRwf: number;
+    driverAvailableTotalRwf: number;
+    projectedProcessingFeeRwf: number;
+    projectedRyderInterestRwf: number;
+    projectedTotalDeductionRwf: number;
+    projectedDriverNetRwf: number;
+    realizedProcessingFeeRwf: number;
+    realizedRyderCommissionRwf: number;
+    realizedNetPayoutRwf: number;
+    pendingWithdrawalGrossRwf: number;
+    pendingWithdrawalsCount: number;
+    openDisputesCount: number;
+  };
+  withdrawals: WithdrawalRequest[];
+  disputes: Booking[];
 }
 
 export interface AdminUserRow {
@@ -63,6 +95,45 @@ export const adminService = {
   async getOverview(): Promise<AdminOverview> {
     const { data } = await apiRequest<{ overview: AdminOverview }>('/admin/overview');
     return data.overview;
+  },
+
+  async getFinancials(): Promise<AdminFinancialsResponse> {
+    return (await apiRequest<AdminFinancialsResponse>('/admin/financials')).data;
+  },
+
+  async processWithdrawal(
+    id: string,
+    payload: {
+      status: 'APPROVED' | 'PAID' | 'REJECTED';
+      referenceCode?: string;
+      notes?: string;
+    }
+  ): Promise<WithdrawalRequest> {
+    const { data } = await apiRequest<{ withdrawal: WithdrawalRequest }>(
+      `/admin/withdrawals/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return data.withdrawal;
+  },
+
+  async resolveDispute(
+    bookingId: string,
+    payload: {
+      resolution: 'RELEASE_TO_DRIVER' | 'REFUND_PASSENGER';
+      notes?: string;
+    }
+  ): Promise<Booking> {
+    const { data } = await apiRequest<{ booking: Booking }>(
+      `/admin/disputes/${bookingId}/resolve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    return data.booking;
   },
 
   async listUsers(): Promise<AdminUserRow[]> {

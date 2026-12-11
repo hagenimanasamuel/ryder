@@ -1,20 +1,45 @@
 {
   "dashboard": {
     "title": "Ubuyobozi",
-    "subtitle": "Emeza abashoferi, kurikirana ingendo n'amatike, unasuzume raporo z'umutekano.",
+    "subtitle": "Emeza abashoferi, kurikirana ingendo n'imari y'urubuga, unakemure ibibazo.",
     "usersCount": "Abakoresha",
     "pendingDriversCount": "Abashoferi bategereje kwemezwa",
-    "activeJourneysCount": "Ingendo ziteganijwe",
-    "openReportsCount": "Raporo zitarakemurwa"
+    "activeJourneysCount": "Ingendo ziboneka",
+    "openReportsCount": "Raporo zitarakemurwa",
+    "openDisputesCount": "Impaka zitarakemurwa"
   },
   "nav": {
     "overview": "Incamake",
+    "financials": "Imari & Impaka",
     "users": "Abakoresha",
     "verifications": "Kwemeza abashoferi",
     "vehicles": "Imodoka",
     "journeys": "Ingendo",
     "bookings": "Amatike",
     "reports": "Raporo z'abakoresha"
+  },
+  "financials": {
+    "title": "Imari y'urubuga",
+    "grossEntered": "Amafaranga yose yinjiye",
+    "ryderInterest5": "Inyungu ya Ryder ya 5%",
+    "processingFee5": "Ikiguzi cyo kwishyura (5%)",
+    "totalDeduction10": "Igiteranyo cyo gukatwa ku kubikuza (10%)",
+    "driverNet90": "Umugabane w'umushoferi (90%)",
+    "escrowHeld": "Bifashwe mu mutekano ubu",
+    "driverAvailable": "Ashobora kubikuzwa n'abashoferi",
+    "realizedCommission": "Komisiyo ya Ryder ya 5% yamaze kuboneka",
+    "realizedPayouts": "Amafaranga yamaze koherezwa",
+    "withdrawalsTitle": "Ubusabe bwo kubikuza bw'abashoferi",
+    "markPaid": "Emeza ko yishyuwe",
+    "approve": "Emeza",
+    "reject": "Anga",
+    "referencePlaceholder": "Numero yo kohereza",
+    "noWithdrawals": "Nta busabe bwo kubikuza buhari.",
+    "disputesTitle": "Amatike afite impaka (ubwishyu burahagaritswe)",
+    "releaseToDriver": "Rekura ku mushoferi",
+    "refundPassenger": "Subiza umugenzi",
+    "resolutionPlaceholder": "Ibisobanuro by'umwanzuro",
+    "noDisputes": "Nta mpaka zihari ubu."
   },
   "users": {
     "title": "Imicungire y'abakoresha",

@@ -1,12 +1,13 @@
 {
   "dashboard": {
     "title": "Driver portal",
-    "subtitle": "Manage trips, passenger requests, messages, vehicles, and verification.",
+    "subtitle": "Manage trips, passenger requests, live locations, wallet, and verification.",
     "tabs": {
       "overview": "Overview",
       "publish": "Publish trip",
       "trips": "My trips",
       "requests": "Requests",
+      "wallet": "Wallet & Payouts",
       "messages": "Messages",
       "vehicles": "Vehicles",
       "profile": "Profile & Verification"
@@ -55,6 +56,7 @@
     "pickupRadiusKm": "Allowed pickup range ({{km}} km)",
     "pickCenterOnMap": "Click map to adjust area center",
     "flexibleDeparture": "Flexible departure (no fixed date or time)",
+    "acceptsEnRoutePickups": "Allow passengers to book intermediate stops along the route (seats freed after drop-off)",
     "departureDate": "Departure date (optional)",
     "departureTime": "Departure time (optional)",
     "totalSeats": "Available seats to offer",
@@ -64,6 +66,9 @@
     "cancelJourney": "Cancel trip",
     "markInProgress": "Start trip",
     "markCompleted": "Mark completed",
+    "shareLiveLocation": "Update live vehicle location",
+    "liveLocationShared": "Current position: {{name}}",
+    "liveLocationPlaceholder": "Current stop name (example: Rulindo Base)",
     "status": {
       "SCHEDULED": "Available",
       "IN_PROGRESS": "In progress",
@@ -72,7 +77,7 @@
     }
   },
   "requests": {
-    "title": "Booking requests",
+    "title": "Booking requests & active passengers",
     "empty": "No passenger booking requests yet.",
     "accept": "Accept",
     "reject": "Reject",
@@ -81,5 +86,34 @@
     "pickupPinProvided": "Passenger shared pickup pin",
     "withinRange": "Within pickup range",
     "outsideRange": "Outside pickup range"
+  },
+  "wallet": {
+    "title": "Driver Wallet",
+    "pendingBalance": "Pending escrow",
+    "availableBalance": "Available to withdraw",
+    "totalEarned": "Total released",
+    "totalWithdrawn": "Total withdrawn",
+    "withdrawTitle": "Request withdrawal",
+    "amountLabel": "Amount to withdraw (RWF)",
+    "methodLabel": "Payout method",
+    "destinationLabel": "MoMo number or bank account",
+    "destinationPlaceholder": "Example: 0788000000",
+    "feePreviewTitle": "Withdrawal breakdown",
+    "processingFeeLine": "Payment processing fee ({{pct}}%): {{amount}} RWF",
+    "commissionLine": "Ryder platform commission ({{pct}}%): {{amount}} RWF",
+    "totalDeductionsLine": "Total deductions ({{pct}}%): {{amount}} RWF",
+    "netPayoutLine": "Net payout to receive: {{amount}} RWF",
+    "withdrawButton": "Submit withdrawal request",
+    "withdrawSuccess": "Withdrawal request submitted for settlement.",
+    "ledgerTitle": "Transaction ledger",
+    "withdrawalsTitle": "Withdrawal history",
+    "emptyLedger": "No wallet transactions yet.",
+    "emptyWithdrawals": "No withdrawal requests yet.",
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "PAID": "Paid",
+      "REJECTED": "Rejected"
+    }
   }
 }

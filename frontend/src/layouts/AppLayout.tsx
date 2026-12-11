@@ -129,8 +129,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--color-muted)]">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-[var(--color-brand)]">{t('brandName')}</span>
-            <span>{t('footer.tagline')}</span>
+            <span>{t('footer.copyright', { year: new Date().getFullYear() })}</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             {footerLinks.map((link) => (

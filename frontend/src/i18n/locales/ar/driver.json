@@ -1,12 +1,13 @@
 {
   "dashboard": {
     "title": "بوابة السائق",
-    "subtitle": "إدارة الرحلات وطلبات الركاب والرسائل والمركبات والتوثيق.",
+    "subtitle": "إدارة الرحلات وطلبات الركاب والموقع المباشر والمحفظة والتوثيق.",
     "tabs": {
       "overview": "نظرة عامة",
       "publish": "نشر رحلة",
       "trips": "رحلاتي",
       "requests": "الطلبات",
+      "wallet": "المحفظة والسحب",
       "messages": "الرسائل",
       "vehicles": "المركبات",
       "profile": "الملف والتوثيق"
@@ -55,6 +56,7 @@
     "pickupRadiusKm": "نطاق الالتقاء المسموح ({{km}} كم)",
     "pickCenterOnMap": "انقر على الخريطة لضبط مركز المنطقة",
     "flexibleDeparture": "مغادرة مرنة (بدون تاريخ أو وقت ثابت)",
+    "acceptsEnRoutePickups": "السماح للركاب بالحجز في نقاط وسيطة على الطريق (تُحرر المقاعد بعد النزول)",
     "departureDate": "تاريخ المغادرة (اختياري)",
     "departureTime": "وقت المغادرة (اختياري)",
     "totalSeats": "المقاعد المتاحة للعرض",
@@ -64,6 +66,9 @@
     "cancelJourney": "إلغاء الرحلة",
     "markInProgress": "بدء الرحلة",
     "markCompleted": "تعيين كمكتملة",
+    "shareLiveLocation": "تحديث موقع المركبة المباشر",
+    "liveLocationShared": "الموقع الحالي: {{name}}",
+    "liveLocationPlaceholder": "اسم المحطة الحالية (مثال: روليندو)",
     "status": {
       "SCHEDULED": "متاحة",
       "IN_PROGRESS": "قيد التنفيذ",
@@ -72,7 +77,7 @@
     }
   },
   "requests": {
-    "title": "طلبات الحجز",
+    "title": "طلبات الحجز والركاب النشطون",
     "empty": "لا توجد طلبات حجز من الركاب بعد.",
     "accept": "قبول",
     "reject": "رفض",
@@ -81,5 +86,34 @@
     "pickupPinProvided": "شارك الراكب موقعه على الخريطة",
     "withinRange": "ضمن نطاق الالتقاء",
     "outsideRange": "خارج نطاق الالتقاء"
+  },
+  "wallet": {
+    "title": "محفظة السائق",
+    "pendingBalance": "رصيد معلق بالضمان",
+    "availableBalance": "متاح للسحب",
+    "totalEarned": "إجمالي المحرر",
+    "totalWithdrawn": "إجمالي المسحوب",
+    "withdrawTitle": "طلب سحب رصيد",
+    "amountLabel": "المبلغ المطلوب سحبه (RWF)",
+    "methodLabel": "طريقة الاستلام",
+    "destinationLabel": "رقم MoMo أو الحساب البنكي",
+    "destinationPlaceholder": "مثال: 0788000000",
+    "feePreviewTitle": "تفاصيل خصم السحب",
+    "processingFeeLine": "رسوم معالجة الدفع ({{pct}}%): {{amount}} RWF",
+    "commissionLine": "عمولة Ryder ({{pct}}%): {{amount}} RWF",
+    "totalDeductionsLine": "إجمالي الخصومات ({{pct}}%): {{amount}} RWF",
+    "netPayoutLine": "صافي المبلغ المستلم: {{amount}} RWF",
+    "withdrawButton": "إرسال طلب السحب",
+    "withdrawSuccess": "تم إرسال طلب السحب للمعالجة.",
+    "ledgerTitle": "سجل المعاملات المالية",
+    "withdrawalsTitle": "سجل طلبات السحب",
+    "emptyLedger": "لا توجد معاملات مالية بعد.",
+    "emptyWithdrawals": "لا توجد طلبات سحب بعد.",
+    "status": {
+      "PENDING": "قيد الانتظار",
+      "APPROVED": "معتمد",
+      "PAID": "مدفوع",
+      "REJECTED": "مرفوض"
+    }
   }
 }

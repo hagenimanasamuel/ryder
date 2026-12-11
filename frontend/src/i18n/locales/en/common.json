@@ -56,7 +56,7 @@
     "backHome": "Back to ride discovery"
   },
   "footer": {
-    "tagline": "Private-car seat sharing"
+    "copyright": "© {{year}} Ryder. All rights reserved."
   },
   "static": {
     "aboutTitle": "About Ryder",

@@ -1,20 +1,45 @@
 {
   "dashboard": {
     "title": "الإدارة",
-    "subtitle": "مراجعة توثيق السائقين، متابعة الرحلات والحجوزات، ومعالجة بلاغات السلامة.",
+    "subtitle": "مراجعة توثيق السائقين، متابعة الرحلات والمالية، ومعالجة النزاعات والبلاغات.",
     "usersCount": "المستخدمون",
     "pendingDriversCount": "طلبات التوثيق المعلقة",
-    "activeJourneysCount": "الرحلات المجدولة",
-    "openReportsCount": "البلاغات المفتوحة"
+    "activeJourneysCount": "الرحلات النشطة",
+    "openReportsCount": "البلاغات المفتوحة",
+    "openDisputesCount": "النزاعات المفتوحة"
   },
   "nav": {
     "overview": "نظرة عامة",
+    "financials": "المالية والنزاعات",
     "users": "المستخدمون",
     "verifications": "توثيق السائقين",
     "vehicles": "المركبات",
     "journeys": "الرحلات",
     "bookings": "الحجوزات",
     "reports": "بلاغات المستخدمين"
+  },
+  "financials": {
+    "title": "مالية المنصة",
+    "grossEntered": "إجمالي الأموال الداخلة",
+    "ryderInterest5": "حصة Ryder بنسبة 5% (متوقعة)",
+    "processingFee5": "رسوم المعالجة 5% (متوقعة)",
+    "totalDeduction10": "إجمالي خصم السحب 10%",
+    "driverNet90": "صافي حصة السائق (90%)",
+    "escrowHeld": "محتجز حالياً بالضمان",
+    "driverAvailable": "الأرصدة المتاحة في محافظ السائقين",
+    "realizedCommission": "عمولة Ryder المحققة (5%)",
+    "realizedPayouts": "صافي المدفوعات المسواة",
+    "withdrawalsTitle": "طلبات سحب السائقين",
+    "markPaid": "تعيين كمدفوع",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "referencePlaceholder": "مرجع التحويل",
+    "noWithdrawals": "لا توجد طلبات سحب.",
+    "disputesTitle": "الحجوزات المتنازع عليها (المدفوعات معلقة)",
+    "releaseToDriver": "تحرير المبلغ للسائق",
+    "refundPassenger": "رد المبلغ للراكب",
+    "resolutionPlaceholder": "ملاحظة القرار",
+    "noDisputes": "لا توجد نزاعات معلقة حالياً."
   },
   "users": {
     "title": "إدارة المستخدمين",
