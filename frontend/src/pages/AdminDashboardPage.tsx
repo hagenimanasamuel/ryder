@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   adminService,
@@ -18,12 +19,27 @@ import { StatusBadge } from '../components/ui/StatusBadge.tsx';
 
 type AdminTab = 'users' | 'verifications' | 'vehicles' | 'journeys' | 'bookings' | 'reports';
 
+const ADMIN_TABS: AdminTab[] = [
+  'verifications',
+  'users',
+  'vehicles',
+  'journeys',
+  'bookings',
+  'reports',
+];
+
 export function AdminDashboardPage() {
   const { t, i18n } = useTranslation(['admin', 'common', 'driver', 'bookings', 'rides']);
   const locale = (i18n.language as AppLocale) || 'en';
   const { lastEventTick } = useRealtime();
 
-  const [tab, setTab] = useState<AdminTab>('verifications');
+  const navigate = useNavigate();
+  const { tab: tabParam } = useParams<{ tab?: string }>();
+  const tab: AdminTab = ADMIN_TABS.includes(tabParam as AdminTab)
+    ? (tabParam as AdminTab)
+    : 'verifications';
+  const setTab = (next: AdminTab) =>
+    navigate(next === 'verifications' ? '/admin' : `/admin/${next}`);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [verifications, setVerifications] = useState<AdminDriverProfileRow[]>([]);
@@ -64,21 +80,32 @@ export function AdminDashboardPage() {
     void loadData();
   }, [loadData, lastEventTick]);
 
-  const tabs: Array<{ key: AdminTab; count?: number }> = [
-    { key: 'verifications', count: overview?.pendingVerificationsCount },
-    { key: 'users', count: overview?.usersCount },
-    { key: 'vehicles', count: vehicles.length },
-    { key: 'journeys', count: overview?.scheduledJourneysCount },
-    { key: 'bookings', count: overview?.bookingsCount },
-    { key: 'reports', count: overview?.openReportsCount },
-  ];
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">{t('admin:dashboard.title')}</h1>
-        <p className="text-sm text-[var(--color-muted)]">{t('admin:dashboard.subtitle')}</p>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-12 flex flex-col gap-5">
+      <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink">
+        {t('admin:dashboard.title')}
+      </h1>
+
+      <nav className="flex flex-wrap items-center gap-2 border-b border-black/[0.07] pb-4" aria-label="Admin sections">
+        {ADMIN_TABS.map((key) => {
+          const active = tab === key;
+          const label = key.charAt(0).toUpperCase() + key.slice(1);
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`inline-flex items-center rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#0e0f12] text-white shadow-[0_6px_20px_-12px_rgba(15,23,42,0.5)]'
+                  : 'border border-black/[0.08] bg-white text-ink/75 hover:bg-black/[0.04] hover:text-ink'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </nav>
 
       {errorMsg ? <Alert tone="danger">{errorMsg}</Alert> : null}
 
@@ -110,30 +137,6 @@ export function AdminDashboardPage() {
           </div>
         </div>
       ) : null}
-
-      <div className="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
-        {tabs.map((item) => (
-          <Button
-            key={item.key}
-            size="sm"
-            variant={tab === item.key ? 'primary' : 'secondary'}
-            onClick={() => setTab(item.key)}
-          >
-            <span>{t(`admin:nav.${item.key}`)}</span>
-            {item.count !== undefined && item.count > 0 ? (
-              <span
-                className={`px-1.5 py-0.5 text-[11px] rounded-full ${
-                  tab === item.key
-                    ? 'bg-white text-[var(--color-brand)]'
-                    : 'bg-[var(--color-brand)] text-white'
-                }`}
-              >
-                {item.count}
-              </span>
-            ) : null}
-          </Button>
-        ))}
-      </div>
 
       {tab === 'verifications' ? (
         <section className="flex flex-col gap-3 ryder-animate-in">

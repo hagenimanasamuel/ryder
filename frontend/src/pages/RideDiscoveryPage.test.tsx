@@ -43,6 +43,11 @@ const SAMPLE_JOURNEY = {
   destinationLng: 30.0445,
   pickupDescription: null,
   pickupRadiusKm: 6,
+  acceptsEnRoutePickups: false,
+  currentLat: null,
+  currentLng: null,
+  currentLocationName: null,
+  locationUpdatedAt: null,
   isFlexibleDeparture: true,
   departureAt: null,
   totalSeats: 3,
@@ -76,28 +81,6 @@ const SAMPLE_JOURNEY = {
 
 function mockApiFetch(journeys: unknown[]) {
   return vi.fn().mockImplementation(async (url: string) => {
-    if (url.includes('router.project-osrm.org')) {
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        json: async () => ({
-          routes: [
-            {
-              distance: 94200,
-              duration: 5400,
-              geometry: {
-                coordinates: [
-                  [29.6088, -1.4998],
-                  [29.8, -1.7],
-                  [30.0445, -1.9397],
-                ],
-              },
-            },
-          ],
-        }),
-      };
-    }
     if (url.includes('/auth/me')) {
       return {
         ok: false,
@@ -142,29 +125,95 @@ describe('RideDiscoveryPage and protected routes', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('displays flexible area journeys with Verified badge, pickup radius, and fullscreen Map controls', async () => {
-    vi.stubGlobal('fetch', mockApiFetch([SAMPLE_JOURNEY]));
+  it('displays AmigoExpress-style ride listings without a map and supports left-side filters', async () => {
+    const unverifiedCheap = {
+      ...SAMPLE_JOURNEY,
+      id: 'jrn-2',
+      pricePerSeatRwf: 2000,
+      driverProfile: {
+        ...SAMPLE_JOURNEY.driverProfile,
+        verificationStatus: 'PENDING',
+        user: { ...SAMPLE_JOURNEY.driverProfile.user, fullName: 'Eric Mugisha' },
+      },
+    };
+    vi.stubGlobal('fetch', mockApiFetch([SAMPLE_JOURNEY, unverifiedCheap]));
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/search']}>
         <App />
       </MemoryRouter>
     );
 
-    expect(await screen.findByText(/Musanze Sub → Kigali Nyabugogo/)).toBeInTheDocument();
-    expect(screen.getByText('Verified')).toBeInTheDocument();
-    expect(screen.getByText('Flexible departure')).toBeInTheDocument();
-    expect(screen.getByText('Pickup range: 6 km radius')).toBeInTheDocument();
+    expect(await screen.findByText('Jean')).toBeInTheDocument();
+    expect(screen.getByText('Eric')).toBeInTheDocument();
+    expect(screen.queryByText('Jean Bosco')).not.toBeInTheDocument();
+    expect(screen.getByText('Flexible departures')).toBeInTheDocument();
+    expect(screen.getAllByText('Pickup range: 6 km radius')).toHaveLength(2);
     expect(screen.getByText('3,500 RWF')).toBeInTheDocument();
-    expect(screen.getByText('Map')).toBeInTheDocument();
-    expect(screen.getByText('Satellite')).toBeInTheDocument();
-    expect(document.querySelector('.leaflet-container')?.parentElement).toHaveClass('h-[360px]');
-    expect(document.querySelector('.leaflet-container')?.parentElement).not.toHaveClass('flex-1');
+    expect(document.querySelector('.leaflet-container')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
-    expect(await screen.findByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument();
-    expect(screen.getAllByText('1 ride available').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('Map')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Verified drivers only'));
+    expect(screen.getByText('Jean')).toBeInTheDocument();
+    expect(screen.queryByText('Eric')).not.toBeInTheDocument();
+  });
+
+  it('filters immediately when selecting an origin or date using custom dropdown and calendar without clicking Search', async () => {
+    const fetchMock = mockApiFetch([SAMPLE_JOURNEY]);
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Jean')).toBeInTheDocument();
+    const initialJourneyCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/journeys')
+    ).length;
+
+    await user.click(screen.getByRole('button', { name: 'Area / Origin' }));
+    await user.click(screen.getByRole('option', { name: /INES-Ruhengeri Campus/ }));
+
+    await waitFor(() => {
+      const journeyCalls = fetchMock.mock.calls.filter(([u]) =>
+        String(u).includes('/journeys')
+      );
+      expect(journeyCalls.length).toBeGreaterThan(initialJourneyCalls);
+      expect(String(journeyCalls[journeyCalls.length - 1][0])).toContain(
+        'originLocationId=loc-ines'
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Date (optional)' }));
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+
+    await waitFor(() => {
+      const journeyCalls = fetchMock.mock.calls.filter(([u]) =>
+        String(u).includes('/journeys')
+      );
+      expect(String(journeyCalls[journeyCalls.length - 1][0])).toContain('date=');
+    });
+  });
+
+  it('renders the black three-body loader while journeys are loading', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(
+        () =>
+          new Promise(() => {
+            /* keep pending to inspect loading state */
+          })
+      )
+    );
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('status', { name: 'Loading available rides...' })).toBeInTheDocument();
+    expect(document.querySelector('.three-body')).toBeInTheDocument();
   });
 
   it('hides verification badge when driver is not verified on public listing', async () => {
@@ -178,12 +227,12 @@ describe('RideDiscoveryPage and protected routes', () => {
     };
     vi.stubGlobal('fetch', mockApiFetch([unverifiedJourney]));
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/search']}>
         <App />
       </MemoryRouter>
     );
 
-    expect(await screen.findByText(/Musanze Sub → Kigali Nyabugogo/)).toBeInTheDocument();
+    expect(await screen.findByText('Musanze Sub')).toBeInTheDocument();
     expect(screen.queryByText('Verification pending')).not.toBeInTheDocument();
     expect(screen.queryByText('Verified')).not.toBeInTheDocument();
   });
@@ -199,7 +248,7 @@ describe('RideDiscoveryPage and protected routes', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/search']}>
         <App />
       </MemoryRouter>
     );
