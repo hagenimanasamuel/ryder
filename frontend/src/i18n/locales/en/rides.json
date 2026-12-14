@@ -16,7 +16,21 @@
     "emptyTitle": "No rides match your filters",
     "emptyBody": "Try selecting a different destination, clearing the date, or browsing all areas.",
     "clearFilters": "Show all available rides",
-    "loading": "Loading available rides..."
+    "loading": "Loading available rides...",
+    "filters": "Filters",
+    "liveDepartures": "Live departures",
+    "allDates": "All dates",
+    "priceRange": "Price range (RWF)",
+    "minPrice": "Min",
+    "maxPrice": "Max",
+    "departureType": "Departure type",
+    "departureAll": "All",
+    "departureFlexible": "Flexible",
+    "departureScheduled": "Scheduled",
+    "verifiedOnly": "Verified drivers only",
+    "enRouteOnly": "En-route pickups open",
+    "flexibleGroup": "Flexible departures",
+    "full": "Full"
   },
   "card": {
     "seatsAvailable_one": "{{count}} seat left",
@@ -31,7 +45,8 @@
     "viewDetails": "Book & details",
     "selectOnMap": "Show on map",
     "getDirections": "Directions",
-    "messageDriver": "Message"
+    "messageDriver": "Message",
+    "verifiedDriver": "Verified driver"
   },
   "verification": {
     "verified": "Verified",

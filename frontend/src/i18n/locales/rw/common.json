@@ -1,14 +1,16 @@
 {
   "brandName": "Ryder",
   "nav": {
+    "home": "Ahabanza",
     "discover": "Shaka urugendo",
+    "map": "Ikarita",
     "myBookings": "Amatike yanjye",
     "messages": "Ubutumwa",
     "driverPortal": "Urubuga rw'umushoferi",
     "adminPanel": "Ubuyobozi",
     "profile": "Umwirondoro",
     "login": "Injira",
-    "register": "Iyandikishe",
+    "register": "Tangira",
     "logout": "Sohoka",
     "about": "Ibyerekeye",
     "help": "Ubufasha",
@@ -56,6 +58,11 @@
     "backHome": "Subira ku rugendo"
   },
   "footer": {
+    "ride": "Ingendo",
+    "account": "Konti",
+    "company": "Ikigo",
+    "tagline": "Imyanya y'abagenzi mu modoka z'abashoferi bagenzuwe hagati ya Musanze, Kigali na Gisenyi, itike mu minota mike.",
+    "download": "Shakira Ryder",
     "copyright": "© {{year}} Ryder. Uburenganzira bwose burarinzwe."
   },
   "static": {

@@ -1,14 +1,16 @@
 {
   "brandName": "Ryder",
   "nav": {
+    "home": "Home",
     "discover": "Find a ride",
+    "map": "Map view",
     "myBookings": "My bookings",
     "messages": "Messages",
     "driverPortal": "Driver portal",
     "adminPanel": "Admin",
     "profile": "Profile",
     "login": "Log in",
-    "register": "Register",
+    "register": "Get started",
     "logout": "Log out",
     "about": "About",
     "help": "Help",
@@ -56,6 +58,11 @@
     "backHome": "Back to ride discovery"
   },
   "footer": {
+    "ride": "Ride",
+    "account": "Account",
+    "company": "Company",
+    "tagline": "Verified private-car seats between Musanze, Kigali and Gisenyi, booked in minutes.",
+    "download": "Get the Ryder app",
     "copyright": "© {{year}} Ryder. All rights reserved."
   },
   "static": {

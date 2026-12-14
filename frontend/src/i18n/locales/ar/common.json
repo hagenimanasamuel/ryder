@@ -1,14 +1,16 @@
 {
   "brandName": "Ryder",
   "nav": {
+    "home": "الرئيسية",
     "discover": "ابحث عن رحلة",
+    "map": "عرض الخريطة",
     "myBookings": "حجوزاتي",
     "messages": "الرسائل",
     "driverPortal": "بوابة السائق",
     "adminPanel": "الإدارة",
     "profile": "الملف الشخصي",
     "login": "تسجيل الدخول",
-    "register": "إنشاء حساب",
+    "register": "ابدأ الآن",
     "logout": "تسجيل الخروج",
     "about": "حول",
     "help": "المساعدة",
@@ -56,6 +58,11 @@
     "backHome": "العودة إلى اكتشاف الرحلات"
   },
   "footer": {
+    "ride": "الرحلات",
+    "account": "الحساب",
+    "company": "الشركة",
+    "tagline": "مقاعد مؤكدة في سيارات خاصة بين موسانزي وكيغالي وغيسيني، احجز في دقائق.",
+    "download": "احصل على تطبيق Ryder",
     "copyright": "© {{year}} Ryder. جميع الحقوق محفوظة."
   },
   "static": {

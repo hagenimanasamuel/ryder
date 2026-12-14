@@ -16,7 +16,21 @@
     "emptyTitle": "لا توجد رحلات مطابقة لخيارات البحث",
     "emptyBody": "جرب اختيار وجهة مختلفة أو إزالة التاريخ أو البحث في جميع المناطق.",
     "clearFilters": "عرض جميع الرحلات المتاحة",
-    "loading": "جارٍ تحميل الرحلات المتاحة..."
+    "loading": "جارٍ تحميل الرحلات المتاحة...",
+    "filters": "الفلاتر",
+    "liveDepartures": "رحلات مباشرة",
+    "allDates": "جميع التواريخ",
+    "priceRange": "نطاق السعر (RWF)",
+    "minPrice": "الحد الأدنى",
+    "maxPrice": "الحد الأقصى",
+    "departureType": "نوع المغادرة",
+    "departureAll": "الكل",
+    "departureFlexible": "مرنة",
+    "departureScheduled": "مجدولة",
+    "verifiedOnly": "السائقون الموثقون فقط",
+    "enRouteOnly": "الاستلام على الطريق متاح",
+    "flexibleGroup": "رحلات بوقت مغادرة مرن",
+    "full": "مكتملة"
   },
   "card": {
     "seatsAvailable_one": "يتبقى مقعد واحد ({{count}})",
@@ -31,7 +45,8 @@
     "viewDetails": "حجز وتفاصيل",
     "selectOnMap": "تحديد على الخريطة",
     "getDirections": "الاتجاهات",
-    "messageDriver": "مراسلة"
+    "messageDriver": "مراسلة",
+    "verifiedDriver": "سائق موثق"
   },
   "verification": {
     "verified": "موثق",
