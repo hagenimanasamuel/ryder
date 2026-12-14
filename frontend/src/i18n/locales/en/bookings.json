@@ -52,6 +52,7 @@
   "paymentStatus": {
     "DEMO_UNAVAILABLE": "Escrow payment recorded",
     "PENDING": "Pay in person",
+    "AWAITING_PIN": "Waiting for your PIN approval",
     "HELD": "Held securely until completion",
     "PAID": "Paid",
     "RELEASED": "Released to driver wallet",

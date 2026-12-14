@@ -328,7 +328,7 @@ export function RideDetailsPage() {
       }
       setBookingMsg(
         paymentMethod === 'MOMO'
-          ? 'Payment prompt sent to your phone. Confirm with your PIN.'
+          ? 'Payment prompt sent to your phone. Approve it with your PIN. Your seat is booked only after the payment is confirmed.'
           : journey.instantBook
             ? 'Booking confirmed! Your seats are reserved.'
             : 'Seat request sent to the driver!'
@@ -336,7 +336,7 @@ export function RideDetailsPage() {
       setTimeout(() => {
         setCheckoutOpen(false);
         navigate(`/bookings/${booking.id}`);
-      }, 1200);
+      }, paymentMethod === 'MOMO' ? 2200 : 1200);
     } catch (err) {
       setBookingError(
         err instanceof ApiError ? err.message : 'Something went wrong. Please try again.'

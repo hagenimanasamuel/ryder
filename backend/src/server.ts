@@ -17,6 +17,9 @@ async function startServer() {
     void bookingService.processAutoCompletions().catch((err) => {
       logger.error('Auto-completion sweep failed', err);
     });
+    void bookingService.expireStalePendingPayments().catch((err) => {
+      logger.error('Pending payment sweep failed', err);
+    });
   }, 30_000);
   autoCompletionInterval.unref();
 

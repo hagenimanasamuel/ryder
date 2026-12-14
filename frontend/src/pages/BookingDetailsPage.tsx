@@ -53,35 +53,35 @@ export function BookingDetailsPage() {
     void loadBooking();
   }, [loadBooking, lastEventTick]);
 
-  // A mobile-money payment stays PENDING until the payer enters the PIN.
+  // A mobile-money payment stays PENDING_PAYMENT until the payer enters the PIN.
   // Ask the provider directly for up to 2 minutes, in case the webhook is late.
   useEffect(() => {
-    if (!booking || booking.paymentMethod !== 'MOMO' || booking.paymentStatus !== 'PENDING') {
+    if (!booking || booking.paymentMethod !== 'MOMO' || booking.status !== 'PENDING_PAYMENT') {
       return;
     }
     let active = true;
     let tries = 0;
     const timer = window.setInterval(async () => {
       tries += 1;
-      if (tries > 24) {
+      if (tries > 60) {
         window.clearInterval(timer);
         return;
       }
       try {
         const updated = await bookingsService.refreshPayment(booking.id);
-        if (active && updated.paymentStatus !== 'PENDING') {
+        if (active && updated.status !== 'PENDING_PAYMENT') {
           setBooking(updated);
           window.clearInterval(timer);
         }
       } catch {
         // Keep trying, the payer may still be on the prompt.
       }
-    }, 5000);
+    }, 4000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [booking?.id, booking?.paymentMethod, booking?.paymentStatus]);
+  }, [booking?.id, booking?.paymentMethod, booking?.status]);
 
   useEffect(() => {
     if (!booking || booking.status !== 'COMPLETED') return;
@@ -159,7 +159,20 @@ export function BookingDetailsPage() {
     );
   }
 
-  const canCancel = booking.status === 'PENDING' || booking.status === 'CONFIRMED';
+  const canCancel =
+    booking.status === 'PENDING' ||
+    booking.status === 'CONFIRMED' ||
+    booking.status === 'PENDING_PAYMENT';
+  const awaitingPin = booking.paymentMethod === 'MOMO' && booking.status === 'PENDING_PAYMENT';
+  const paymentFailed =
+    booking.paymentMethod === 'MOMO' &&
+    booking.status === 'CANCELLED' &&
+    booking.paymentStatus === 'PENDING';
+  const paymentStatusKey = awaitingPin
+    ? 'AWAITING_PIN'
+    : booking.paymentMethod === 'MOMO' && booking.paymentStatus === 'PENDING'
+      ? 'PENDING_NOT_PAID'
+      : booking.paymentStatus;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
@@ -179,6 +192,25 @@ export function BookingDetailsPage() {
             {t(`bookings:status.${booking.status}`)}
           </StatusBadge>
         </div>
+
+        {awaitingPin ? (
+          <Alert tone="warning">
+            <div className="flex flex-col gap-1">
+              <strong>Approve the payment on your phone</strong>
+              <span>
+                A Mobile Money prompt for {formatRwf(booking.totalPriceRwf, locale)} RWF was sent to
+                your phone. Enter your PIN to pay. Your seat is only booked once the payment
+                is confirmed, and this page updates by itself.
+              </span>
+            </div>
+          </Alert>
+        ) : null}
+        {paymentFailed ? (
+          <Alert tone="danger">
+            The Mobile Money payment was not approved, so no seat was booked and you were not
+            charged. You can go back to the ride and try again.
+          </Alert>
+        ) : null}
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
@@ -219,7 +251,11 @@ export function BookingDetailsPage() {
             <dt className="text-xs text-[var(--color-muted)]">
               {t('bookings:details.paymentStatus')}
             </dt>
-            <dd className="text-xs">{t(`bookings:paymentStatus.${booking.paymentStatus}`)}</dd>
+            <dd className="text-xs">
+              {paymentStatusKey === 'PENDING_NOT_PAID'
+                ? 'Not paid'
+                : t(`bookings:paymentStatus.${paymentStatusKey}`)}
+            </dd>
           </div>
           {booking.pickupNote ? (
             <div className="sm:col-span-2">

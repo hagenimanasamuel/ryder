@@ -79,10 +79,19 @@ async function applyDepositOutcome(input: {
       return 'skipped';
     }
     const now = new Date();
+    if (booking.status === 'CANCELLED') {
+      // The passenger cancelled or the prompt expired, yet the money arrived.
+      logger.error('KEYYPRESS payment succeeded for a cancelled booking, refund needed', {
+        bookingId: booking.id,
+        amount,
+      });
+      return 'skipped';
+    }
     const updated = await prisma.$transaction(async (tx) => {
+      const awaitingPin = booking.status === 'PENDING_PAYMENT';
       const canAutoConfirm =
         booking.journey.instantBook &&
-        booking.status === 'PENDING' &&
+        (awaitingPin || booking.status === 'PENDING') &&
         booking.journey.availableSeats >= booking.seatsRequested;
 
       if (canAutoConfirm) {
@@ -107,12 +116,36 @@ async function applyDepositOutcome(input: {
           paymentStatus: 'HELD',
           paidAt: now,
           receiptNumber,
-          ...(canAutoConfirm ? { status: 'CONFIRMED', respondedAt: now } : {}),
+          // Paid: it either confirms at once (instant book) or now reaches the driver.
+          ...(canAutoConfirm
+            ? { status: 'CONFIRMED', respondedAt: now }
+            : awaitingPin
+              ? { status: 'PENDING' }
+              : {}),
         },
       });
     });
     await emitUpdate({ ...booking, status: updated.status });
+    if (updated.status === 'CONFIRMED') {
+      eventsHub.emitToUser(booking.journey.driverProfile.userId, 'wallet:updated', {
+        bookingId: booking.id,
+      });
+    }
     return 'succeeded';
+  }
+
+  // Declined, rejected or expired PIN prompt: free the booking instead of leaving a ghost request.
+  if (booking.status === 'PENDING_PAYMENT') {
+    const cancelled = await prisma.booking.update({
+      where: { id: booking.id },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancellationReason: 'Mobile money payment was declined, failed or expired',
+      },
+    });
+    await emitUpdate({ ...booking, status: cancelled.status });
+    return 'failed';
   }
 
   // failed / rejected / expired: keep the seat request, mark it unpaid.

@@ -359,6 +359,30 @@ export const bookingService = {
     return booking;
   },
 
+  /**
+   * Gives every unpaid MoMo prompt 10 minutes. The provider is asked one last
+   * time (the webhook may have been lost); anything still unpaid is cancelled
+   * so the seat request does not linger.
+   */
+  async expireStalePendingPayments() {
+    const cutoff = new Date(Date.now() - 10 * 60 * 1000);
+    const stale = await bookingRepository.listStalePendingPayments(cutoff);
+    for (const item of stale) {
+      await webhooksService.reconcileBookingPayment(item.id);
+      const latest = await bookingRepository.findById(item.id);
+      if (latest && latest.status === 'PENDING_PAYMENT') {
+        const cancelled = await bookingRepository
+          .cancelBooking({
+            bookingId: item.id,
+            passengerId: item.passengerId,
+            reason: 'Mobile money payment was not approved in time',
+          })
+          .catch(() => null);
+        if (cancelled) emitBookingSync(cancelled);
+      }
+    }
+  },
+
   async processAutoCompletions(referenceNow?: Date) {
     const completed = await bookingRepository.processAutoCompletions(referenceNow);
     for (const booking of completed) {

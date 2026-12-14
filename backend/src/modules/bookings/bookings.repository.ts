@@ -82,6 +82,8 @@ export const bookingRepository = {
   async listByDriverUser(userId: string) {
     const rows = await prisma.booking.findMany({
       where: {
+        // Bookings still waiting for the passenger's PIN are not requests yet.
+        status: { not: 'PENDING_PAYMENT' },
         journey: {
           driverProfile: { userId },
         },
@@ -90,6 +92,15 @@ export const bookingRepository = {
       orderBy: { createdAt: 'desc' },
     });
     return rows.map(serializeBooking);
+  },
+
+  /** Bookings whose MoMo prompt was never approved within the window. */
+  async listStalePendingPayments(olderThan: Date) {
+    return prisma.booking.findMany({
+      where: { status: 'PENDING_PAYMENT', createdAt: { lt: olderThan } },
+      select: { id: true, passengerId: true },
+      take: 50,
+    });
   },
 
   async findById(id: string) {
@@ -237,8 +248,12 @@ export const bookingRepository = {
       const isPrepaidOnline =
         input.paymentMethod === 'CARD' ||
         (input.paymentMethod === 'MOMO' && !isKeyypressPayConfigured());
+      // A real MoMo prompt is going out: the booking must wait, unconfirmed and
+      // invisible to the driver, until the payer approves it with their PIN.
+      const awaitingOnlinePayment = input.paymentMethod === 'MOMO' && isKeyypressPayConfigured();
       const now = new Date();
       const shouldAutoConfirm =
+        !awaitingOnlinePayment &&
         Boolean(journey.instant_book) &&
         (input.paymentMethod === 'PAY_ON_MEET' || isPrepaidOnline);
 
@@ -261,7 +276,11 @@ export const bookingRepository = {
           paidAt: isPrepaidOnline ? now : null,
           receiptNumber: isPrepaidOnline ? generateReceiptNumber() : null,
           paymentArrangementNote: null,
-          status: shouldAutoConfirm ? 'CONFIRMED' : 'PENDING',
+          status: awaitingOnlinePayment
+            ? 'PENDING_PAYMENT'
+            : shouldAutoConfirm
+              ? 'CONFIRMED'
+              : 'PENDING',
           respondedAt: shouldAutoConfirm ? now : null,
         },
         include: bookingInclude,
