@@ -1,5 +1,5 @@
 import type { AuthUser, Booking, PaymentMethod, UserReport } from '../types/api.ts';
-import { apiRequest } from './apiClient.ts';
+import { apiRequest, setStoredAuthToken } from './apiClient.ts';
 
 export const bookingsService = {
   async listMine(): Promise<Booking[]> {
@@ -58,11 +58,15 @@ export const bookingsService = {
     paymentMethod?: PaymentMethod;
     payerPhone?: string;
   }): Promise<{ booking: Booking; user: AuthUser }> {
-    const { data } = await apiRequest<{ booking: Booking; user: AuthUser }>('/bookings/guest', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    return data;
+    const { data } = await apiRequest<{ booking: Booking; user: AuthUser; token?: string }>(
+      '/bookings/guest',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    if (data.token) setStoredAuthToken(data.token);
+    return { booking: data.booking, user: data.user };
   },
 
   async respond(id: string, action: 'ACCEPT' | 'REJECT'): Promise<Booking> {

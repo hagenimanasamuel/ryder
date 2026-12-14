@@ -97,11 +97,16 @@ async function applyDepositOutcome(input: {
         });
       }
 
+      const receiptNumber =
+        booking.receiptNumber ??
+        `RYD-${Date.now().toString(36).toUpperCase()}-${booking.id.slice(0, 6).toUpperCase()}`;
+
       return tx.booking.update({
         where: { id: booking.id },
         data: {
           paymentStatus: 'HELD',
           paidAt: now,
+          receiptNumber,
           ...(canAutoConfirm ? { status: 'CONFIRMED', respondedAt: now } : {}),
         },
       });

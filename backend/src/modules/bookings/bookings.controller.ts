@@ -88,7 +88,7 @@ export class BookingsController {
   async createGuest(@Body({ validate: true, type: GuestBookingDto }) body: GuestBookingDto, @Req() req: Request) {
     const result = await bookingService.createGuestRequest(body);
     req.res?.cookie(env.COOKIE_NAME, result.token, sessionCookieOptions());
-    return created({ booking: result.booking, user: result.user });
+    return created({ booking: result.booking, user: result.user, token: result.token });
   }
 
   @Authorized([AUTH.ROLE_DRIVER, AUTH.ROLE_ADMIN])
