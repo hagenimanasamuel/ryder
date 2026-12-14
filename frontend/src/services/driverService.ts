@@ -125,6 +125,7 @@ export const driverService = {
     totalSeats: number;
     pricePerSeatRwf: number;
     description?: string | null;
+    fulfillRequestId?: string | null;
   }): Promise<Journey> {
     const { data } = await apiRequest<{ journey: Journey }>('/journeys', {
       method: 'POST',

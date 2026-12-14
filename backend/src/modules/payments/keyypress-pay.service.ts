@@ -139,6 +139,75 @@ export async function createKeyypressDeposit(input: {
   }
 }
 
+/**
+ * Initiates a Mobile Money payout disbursement to a driver via KEYYPRESS Pay (/api/v1/payments/payouts).
+ */
+export async function createKeyypressPayout(input: {
+  idempotencyKey: string;
+  amount: number;
+  currency?: string;
+  phoneNumber: string;
+  mmoProvider: KeyypressMobileProvider;
+  reference: string;
+  description: string;
+  customerMessage?: string;
+  metadata?: Record<string, string>;
+}): Promise<KeyypressPayment> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), env.KEYYPRESS_PAY_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(`${apiBaseUrl()}/payments/payouts`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.KEYYPRESS_PAY_API_KEY}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'Idempotency-Key': input.idempotencyKey,
+      },
+      body: JSON.stringify({
+        amount: Math.round(input.amount),
+        currency: input.currency ?? 'RWF',
+        phoneNumber: input.phoneNumber,
+        mmoProvider: input.mmoProvider,
+        reference: input.reference,
+        description: input.description,
+        customerMessage: input.customerMessage ?? 'Ryder driver payout',
+        metadata: input.metadata ?? {},
+      }),
+      signal: controller.signal,
+    });
+
+    const payload = (await res.json().catch(() => null)) as
+      | { data?: KeyypressPayment; error?: string | { message?: string; code?: string } }
+      | null;
+
+    if (!res.ok || !payload?.data) {
+      const errObj = payload?.error;
+      const msg =
+        (typeof errObj === 'string' && errObj.trim()) ||
+        (errObj && typeof errObj === 'object' && typeof errObj.message === 'string' && errObj.message) ||
+        'Could not initiate KEYYPRESS Pay driver payout';
+      throw new AppError(
+        res.status >= 400 && res.status < 500 ? 400 : 502,
+        'KEYYPRESS_PAYOUT_ERROR',
+        msg
+      );
+    }
+
+    return payload.data;
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(
+      502,
+      'KEYYPRESS_PAY_UNREACHABLE',
+      err instanceof Error ? err.message : 'Could not reach KEYYPRESS Pay'
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** GET /payments?reference= — used when a webhook never arrives. */
 export async function findKeyypressPaymentByReference(
   reference: string

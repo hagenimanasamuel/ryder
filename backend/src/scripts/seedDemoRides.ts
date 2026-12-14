@@ -402,6 +402,135 @@ export async function seedSampleRides(client: PrismaClient) {
   }
 
   console.log(`Seeded ${count} instant-book sample journeys across Rwanda.`);
+
+  // Seed realistic OPEN passenger ride requests so drivers see available clients
+  const demoPassengers = [
+    {
+      email: 'nadine.client@ryder.rw',
+      fullName: 'Nadine Ingabire',
+      phone: '+250788200011',
+    },
+    {
+      email: 'patrick.client@ryder.rw',
+      fullName: 'Patrick Mugisha',
+      phone: '+250788200012',
+    },
+    {
+      email: 'grace.client@ryder.rw',
+      fullName: 'Grace Uwase',
+      phone: '+250788200013',
+    },
+  ];
+
+  const passengerRecords = [];
+  for (const p of demoPassengers) {
+    const u = await client.user.upsert({
+      where: { email: p.email },
+      update: { fullName: p.fullName, phone: p.phone },
+      create: {
+        email: p.email,
+        passwordHash,
+        fullName: p.fullName,
+        phone: p.phone,
+        phoneVerified: true,
+        role: 'PASSENGER',
+      },
+    });
+    passengerRecords.push(u);
+  }
+
+  const sampleRequests = [
+    {
+      passengerIdx: 0,
+      originSlug: 'ines-ruhengeri',
+      destSlug: 'kigali-nyabugogo',
+      travelDate: futureDate(1, 8, 0),
+      preferredTimeWindow: 'Morning (06:00 - 10:00)',
+      seatsNeeded: 2,
+      maxPricePerSeatRwf: 1500,
+      notes: '2 students with backpacks near INES main gate.',
+    },
+    {
+      passengerIdx: 1,
+      originSlug: 'kigali-kimironko',
+      destSlug: 'musanze-town',
+      travelDate: futureDate(1, 14, 0),
+      preferredTimeWindow: 'Afternoon (14:00 - 18:00)',
+      seatsNeeded: 1,
+      maxPricePerSeatRwf: 1800,
+      notes: 'Can meet at Kimironko bus park or Remera.',
+    },
+    {
+      passengerIdx: 2,
+      originSlug: 'kigali-city-center',
+      destSlug: 'huye-ur',
+      travelDate: futureDate(2, 9, 0),
+      preferredTimeWindow: 'Morning (06:00 - 10:00)',
+      seatsNeeded: 2,
+      maxPricePerSeatRwf: 2000,
+      notes: 'Heading to UR Huye campus with one small suitcase.',
+    },
+    {
+      passengerIdx: 0,
+      originSlug: 'kigali-kimironko',
+      destSlug: 'kigali-city-center',
+      travelDate: futureDate(0, 18, 0),
+      preferredTimeWindow: 'Flexible anytime',
+      seatsNeeded: 1,
+      maxPricePerSeatRwf: 500,
+      notes: 'Daily commute into downtown Kigali.',
+    },
+    {
+      passengerIdx: 1,
+      originSlug: 'musanze-town',
+      destSlug: 'rubavu-gisenyi',
+      travelDate: futureDate(2, 10, 0),
+      preferredTimeWindow: 'Midday (10:00 - 14:00)',
+      seatsNeeded: 3,
+      maxPricePerSeatRwf: 1200,
+      notes: 'Group of 3 friends going to Lake Kivu waterfront.',
+    },
+  ];
+
+  let reqCount = 0;
+  for (const r of sampleRequests) {
+    const passenger = passengerRecords[r.passengerIdx];
+    const origin = bySlug.get(r.originSlug);
+    const dest = bySlug.get(r.destSlug);
+    if (!origin || !dest) continue;
+
+    const existingReq = await client.rideRequest.findFirst({
+      where: {
+        passengerId: passenger.id,
+        originLocationId: origin.id,
+        destinationLocationId: dest.id,
+        status: 'OPEN',
+      },
+    });
+    if (!existingReq) {
+      await client.rideRequest.create({
+        data: {
+          passengerId: passenger.id,
+          originLocationId: origin.id,
+          destinationLocationId: dest.id,
+          originName: origin.name,
+          originLat: origin.latitude,
+          originLng: origin.longitude,
+          destinationName: dest.name,
+          destinationLat: dest.latitude,
+          destinationLng: dest.longitude,
+          travelDate: r.travelDate,
+          preferredTimeWindow: r.preferredTimeWindow,
+          seatsNeeded: r.seatsNeeded,
+          maxPricePerSeatRwf: r.maxPricePerSeatRwf,
+          notes: r.notes,
+          status: 'OPEN',
+        },
+      });
+      reqCount += 1;
+    }
+  }
+  console.log(`Seeded ${reqCount} open passenger ride requests.`);
 }
 
 async function runCli() {

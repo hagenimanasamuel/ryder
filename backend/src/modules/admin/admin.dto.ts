@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 const optionalText = ({ value }: { value: unknown }): unknown => {
   if (value === null || value === undefined) return value;
@@ -50,6 +50,10 @@ export class ProcessWithdrawalDto {
   @IsString()
   @MaxLength(500)
   notes?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  disburseViaKeyypress?: boolean;
 }
 
 export class ResolveDisputeDto {
@@ -61,4 +65,8 @@ export class ResolveDisputeDto {
   @IsString()
   @MaxLength(500)
   notes?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  disburseViaKeyypress?: boolean;
 }

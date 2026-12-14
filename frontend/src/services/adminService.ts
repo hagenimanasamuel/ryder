@@ -107,6 +107,7 @@ export const adminService = {
       status: 'APPROVED' | 'PAID' | 'REJECTED';
       referenceCode?: string;
       notes?: string;
+      disburseViaKeyypress?: boolean;
     }
   ): Promise<WithdrawalRequest> {
     const { data } = await apiRequest<{ withdrawal: WithdrawalRequest }>(

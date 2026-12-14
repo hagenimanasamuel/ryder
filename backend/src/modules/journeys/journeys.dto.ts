@@ -172,6 +172,10 @@ export class CreateJourneyDto {
   @IsString()
   @MaxLength(600)
   description?: string | null;
+
+  @IsOptional()
+  @IsUUID('4')
+  fulfillRequestId?: string | null;
 }
 
 export class UpdateJourneyDto {
@@ -229,6 +233,10 @@ export class UpdateJourneyDto {
   @IsString()
   @MaxLength(600)
   description?: string | null;
+
+  @IsOptional()
+  @IsUUID('4')
+  fulfillRequestId?: string | null;
 }
 
 export class UpdateJourneyLocationDto {

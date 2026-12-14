@@ -68,6 +68,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     source.addEventListener('message:new', bump);
     source.addEventListener('booking:updated', bump);
     source.addEventListener('verification:updated', bump);
+    source.addEventListener('wallet:updated', bump);
+    source.addEventListener('ride-request:matched', bump);
 
     source.onerror = () => {
       setLiveConnected(false);

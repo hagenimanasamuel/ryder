@@ -1,7 +1,14 @@
 import type { AccountStatus, ReportStatus, WithdrawalStatus } from '@prisma/client';
+import { prisma } from '../../config/database.js';
 import { adminRepository } from './admin.repository.js';
 import { journeyRepository } from '../journeys/journeys.repository.js';
 import { walletRepository } from '../wallet/wallet.repository.js';
+import {
+  assertRwandaMsisdn,
+  createKeyypressPayout,
+  isKeyypressPayConfigured,
+  mmoProviderForMsisdn,
+} from '../payments/keyypress-pay.service.js';
 import { AppError } from '../../utils/appError.js';
 import { eventsHub } from '../events/events.hub.js';
 
@@ -20,8 +27,51 @@ export const adminService = {
     status: Extract<WithdrawalStatus, 'APPROVED' | 'PAID' | 'REJECTED'>;
     referenceCode?: string | null;
     notes?: string | null;
+    disburseViaKeyypress?: boolean;
   }) {
-    const updated = await walletRepository.processWithdrawalByAdmin(input);
+    let referenceCode = input.referenceCode ?? null;
+    let notes = input.notes ?? null;
+
+    if (input.status === 'PAID' && input.disburseViaKeyypress) {
+      if (!isKeyypressPayConfigured()) {
+        throw new AppError(
+          503,
+          'PAYMENTS_NOT_CONFIGURED',
+          'KEYYPRESS Pay API keys are not configured for automatic payouts'
+        );
+      }
+      const existing = await prisma.withdrawalRequest.findUnique({
+        where: { id: input.withdrawalId },
+      });
+      if (!existing) {
+        throw new AppError(404, 'WITHDRAWAL_NOT_FOUND', 'Withdrawal request not found');
+      }
+      if (existing.status === 'PAID' || existing.status === 'REJECTED') {
+        throw new AppError(400, 'WITHDRAWAL_FINALIZED', 'Withdrawal has already been finalized');
+      }
+      const msisdn = assertRwandaMsisdn(existing.payoutDestination);
+      const payout = await createKeyypressPayout({
+        idempotencyKey: `ryder-withdrawal-${existing.id}`,
+        amount: existing.netPayoutRwf,
+        currency: 'RWF',
+        phoneNumber: msisdn,
+        mmoProvider: mmoProviderForMsisdn(msisdn),
+        reference: `withdrawal-${existing.id}`,
+        description: `Ryder driver earnings payout (${existing.netPayoutRwf} RWF)`,
+        customerMessage: 'Ryder driver payout',
+        metadata: { withdrawalId: existing.id },
+      });
+      referenceCode = payout.providerTransactionId || payout.id || referenceCode;
+      notes = notes ? `${notes} (KEYYPRESS ${payout.id})` : `Disbursed via KEYYPRESS Pay (${payout.id})`;
+    }
+
+    const updated = await walletRepository.processWithdrawalByAdmin({
+      adminId: input.adminId,
+      withdrawalId: input.withdrawalId,
+      status: input.status,
+      referenceCode,
+      notes,
+    });
     return updated;
   },
 

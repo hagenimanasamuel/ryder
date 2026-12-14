@@ -64,3 +64,38 @@ export interface Booking {
   journey?: Journey;
   passenger?: { id: string; fullName: string; email: string; phone: string | null };
 }
+
+export interface WithdrawalRequest {
+  id: string;
+  grossAmountRwf: number;
+  processingFeeRwf: number;
+  ryderCommissionRwf: number;
+  netPayoutRwf: number;
+  payoutMethod: string;
+  payoutDestination: string;
+  status: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED';
+  referenceCode: string | null;
+  createdAt: string;
+}
+
+export interface DriverWallet {
+  id: string;
+  pendingBalanceRwf: number;
+  availableBalanceRwf: number;
+  totalEarnedRwf: number;
+  totalWithdrawnRwf: number;
+  withdrawals: WithdrawalRequest[];
+}
+
+export interface RideRequest {
+  id: string;
+  originName: string;
+  destinationName: string;
+  travelDate: string;
+  preferredTimeWindow: string | null;
+  seatsNeeded: number;
+  maxPricePerSeatRwf: number | null;
+  notes: string | null;
+  status: string;
+  passenger: { id: string; fullName: string };
+}

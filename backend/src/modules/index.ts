@@ -12,6 +12,7 @@ import { AdminController } from './admin/admin.controller.js';
 import { EventsController } from './events/events.controller.js';
 import { WebhooksController } from './webhooks/webhooks.controller.js';
 import { ReviewsController } from './reviews/reviews.controller.js';
+import { RideRequestsController } from './ride-requests/ride-requests.controller.js';
 
 export const controllers = {
   AuthController,
@@ -30,4 +31,5 @@ export const controllers = {
   EventsController,
   WebhooksController,
   ReviewsController,
+  RideRequestsController,
 };

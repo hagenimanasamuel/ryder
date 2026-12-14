@@ -99,6 +99,14 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum RideRequestStatus {
+  OPEN
+  MATCHED
+  FULFILLED
+  CANCELLED
+  EXPIRED
+}
+
 model User {
   id              String        @id @default(uuid()) @db.Uuid
   email           String        @unique
@@ -124,6 +132,7 @@ model User {
   reviewsWritten         DriverReview[]       @relation("PassengerReviews")
   driverVerificationsRev DriverVerification[] @relation("VerificationReviewer")
   withdrawalsProcessed   WithdrawalRequest[]  @relation("WithdrawalProcessor")
+  rideRequests           RideRequest[]        @relation("PassengerRideRequests")
   notifications          Notification[]
 
   @@index([role, status])
@@ -236,8 +245,10 @@ model Location {
   createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  originJourneys      Journey[] @relation("JourneyOriginLocation")
-  destinationJourneys Journey[] @relation("JourneyDestinationLocation")
+  originJourneys         Journey[]     @relation("JourneyOriginLocation")
+  destinationJourneys    Journey[]     @relation("JourneyDestinationLocation")
+  originRideRequests     RideRequest[] @relation("RideRequestOriginLocation")
+  destinationRideRequests RideRequest[] @relation("RideRequestDestinationLocation")
 
   @@index([district, category])
   @@map("locations")
@@ -282,6 +293,7 @@ model Journey {
   bookings            Booking[]
   messages            Message[]
   reports             UserReport[]
+  matchedRideRequests RideRequest[] @relation("MatchedJourneyRideRequests")
 
   @@index([status, departureAt])
   @@index([driverProfileId, status])
@@ -468,4 +480,37 @@ model Notification {
 
   @@index([userId, isRead, createdAt])
   @@map("notifications")
+}
+
+model RideRequest {
+  id                    String            @id @default(uuid()) @db.Uuid
+  passengerId           String            @map("passenger_id") @db.Uuid
+  originLocationId      String?           @map("origin_location_id") @db.Uuid
+  destinationLocationId String?           @map("destination_location_id") @db.Uuid
+  originName            String            @map("origin_name")
+  originLat             Decimal           @map("origin_lat") @db.Decimal(9, 6)
+  originLng             Decimal           @map("origin_lng") @db.Decimal(9, 6)
+  destinationName       String            @map("destination_name")
+  destinationLat        Decimal           @map("destination_lat") @db.Decimal(9, 6)
+  destinationLng        Decimal           @map("destination_lng") @db.Decimal(9, 6)
+  travelDate            DateTime          @map("travel_date") @db.Timestamptz(6)
+  preferredTimeWindow   String?           @map("preferred_time_window")
+  seatsNeeded           Int               @default(1) @map("seats_needed")
+  maxPricePerSeatRwf    Int?              @map("max_price_per_seat_rwf")
+  notes                 String?
+  status                RideRequestStatus @default(OPEN)
+  matchedJourneyId      String?           @map("matched_journey_id") @db.Uuid
+  matchedAt             DateTime?         @map("matched_at") @db.Timestamptz(6)
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  passenger           User      @relation("PassengerRideRequests", fields: [passengerId], references: [id], onDelete: Cascade)
+  originLocation      Location? @relation("RideRequestOriginLocation", fields: [originLocationId], references: [id], onDelete: SetNull)
+  destinationLocation Location? @relation("RideRequestDestinationLocation", fields: [destinationLocationId], references: [id], onDelete: SetNull)
+  matchedJourney      Journey?  @relation("MatchedJourneyRideRequests", fields: [matchedJourneyId], references: [id], onDelete: SetNull)
+
+  @@index([status, travelDate])
+  @@index([passengerId, status])
+  @@index([matchedJourneyId])
+  @@map("ride_requests")
 }

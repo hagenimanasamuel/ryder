@@ -1,6 +1,7 @@
 import { driverRepository } from '../drivers/drivers.repository.js';
 import { journeyRepository } from './journeys.repository.js';
 import { locationsRepository } from '../locations/locations.repository.js';
+import { rideRequestsService } from '../ride-requests/ride-requests.service.js';
 import { AppError } from '../../utils/appError.js';
 import type {
   CreateJourneyInput,
@@ -135,7 +136,7 @@ export const journeyService = {
       );
     }
 
-    return journeyRepository.create({
+    const createdJourney = await journeyRepository.create({
       driverProfileId: driverProfile.id,
       vehicleId: vehicle.id,
       originLocationId: input.originLocationId ?? null,
@@ -161,6 +162,26 @@ export const journeyService = {
       pricePerSeatRwf: input.pricePerSeatRwf,
       description: input.description ?? null,
     });
+
+    await rideRequestsService
+      .matchOpenRequestsToJourney({
+        journeyId: createdJourney.id,
+        originLocationId: input.originLocationId ?? null,
+        destinationLocationId: input.destinationLocationId ?? null,
+        originName,
+        originLat,
+        originLng,
+        destinationName,
+        destinationLat,
+        destinationLng,
+        availableSeats: input.totalSeats,
+        fulfillRequestId: input.fulfillRequestId ?? null,
+      })
+      .catch(() => {
+        // Never block journey creation if background request matching encounters an error.
+      });
+
+    return createdJourney;
   },
 
   async update(userId: string, journeyId: string, input: UpdateJourneyInput) {

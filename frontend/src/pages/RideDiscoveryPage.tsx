@@ -3,23 +3,30 @@ import {
   ArrowUpDown,
   LocateFixed,
   MapPin,
+  Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
-import type { Journey, ReferenceLocation } from '../types/api.ts';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import type { Journey, ReferenceLocation, RideRequest } from '../types/api.ts';
 import type { AppLocale } from '../i18n/index.ts';
 import { ridesService } from '../services/ridesService.ts';
+import { rideRequestsService } from '../services/rideRequestsService.ts';
 import { ApiError } from '../services/apiClient.ts';
+import { useAuth } from '../context/AuthContext.tsx';
 import { useRealtime } from '../context/RealtimeContext.tsx';
+import { formatRwf } from '../utils/format.ts';
+import { PlacePicker, type PlaceSelection } from '../components/PlacePicker.tsx';
 import { RideCard } from '../components/RideCard.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { DatePicker } from '../components/ui/DatePicker.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { FormField } from '../components/ui/FormField.tsx';
 import { Loader } from '../components/ui/Loader.tsx';
 import { Select } from '../components/ui/Select.tsx';
 
@@ -81,16 +88,32 @@ type DepartureFilter = 'all' | 'flexible' | 'scheduled';
 export function RideDiscoveryPage() {
   const { t, i18n } = useTranslation(['rides', 'common']);
   const locale = (i18n.language as AppLocale) || 'en';
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const { lastEventTick } = useRealtime();
 
   const [locations, setLocations] = useState<ReferenceLocation[]>([]);
   const [journeys, setJourneys] = useState<Journey[]>([]);
+  const [myRideRequests, setMyRideRequests] = useState<RideRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [requestFeedback, setRequestFeedback] = useState<string | null>(null);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
   const [detectingGeo, setDetectingGeo] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  // Request a Ride modal state
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [reqOrigin, setReqOrigin] = useState<PlaceSelection | null>(null);
+  const [reqDestination, setReqDestination] = useState<PlaceSelection | null>(null);
+  const [reqDate, setReqDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [reqTimeWindow, setReqTimeWindow] = useState('Morning (06:00 - 10:00)');
+  const [reqSeats, setReqSeats] = useState('1');
+  const [reqMaxPrice, setReqMaxPrice] = useState('1500');
+  const [reqNotes, setReqNotes] = useState('');
+  const [submittingRequest, setSubmittingRequest] = useState(false);
+  const [reqError, setReqError] = useState<string | null>(null);
 
   // Server-side search & filter parameters
   const [originLocationId, setOriginLocationId] = useState(
@@ -111,6 +134,90 @@ export function RideDiscoveryPage() {
   const [enRouteOnly, setEnRouteOnly] = useState(false);
 
   const destinationDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadMyRideRequests = useCallback(async () => {
+    if (!user) {
+      setMyRideRequests([]);
+      return;
+    }
+    try {
+      const list = await rideRequestsService.listMine();
+      setMyRideRequests(list.filter((r) => r.status === 'OPEN' || r.status === 'MATCHED'));
+    } catch {
+      // Non-blocking when offline or unauthenticated
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void loadMyRideRequests();
+  }, [loadMyRideRequests, lastEventTick]);
+
+  const openRequestRideModal = () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    if (originLocationId) {
+      const loc = locations.find((l) => l.id === originLocationId);
+      if (loc) {
+        setReqOrigin({
+          kind: 'reference',
+          id: loc.id,
+          name: loc.name,
+          lat: loc.latitude,
+          lng: loc.longitude,
+        });
+      }
+    }
+    if (destination.trim() && !reqDestination) {
+      setReqDestination({ kind: 'custom', name: destination.trim() });
+    }
+    if (date) setReqDate(date);
+    setReqError(null);
+    setRequestModalOpen(true);
+  };
+
+  const handleSubmitRideRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReqError(null);
+    if (!reqOrigin?.name.trim() || !reqDestination?.name.trim()) {
+      setReqError('Select or type both your departure and destination.');
+      return;
+    }
+    if (!reqDate) {
+      setReqError('Choose a travel date.');
+      return;
+    }
+    setSubmittingRequest(true);
+    try {
+      await rideRequestsService.create({
+        originLocationId: reqOrigin.kind === 'reference' ? reqOrigin.id ?? null : null,
+        destinationLocationId:
+          reqDestination.kind === 'reference' ? reqDestination.id ?? null : null,
+        originName: reqOrigin.name.trim(),
+        originLat: reqOrigin.lat,
+        originLng: reqOrigin.lng,
+        destinationName: reqDestination.name.trim(),
+        destinationLat: reqDestination.lat,
+        destinationLng: reqDestination.lng,
+        travelDate: new Date(`${reqDate}T08:00:00+02:00`).toISOString(),
+        preferredTimeWindow: reqTimeWindow,
+        seatsNeeded: Math.max(1, Number(reqSeats) || 1),
+        maxPricePerSeatRwf: reqMaxPrice ? Number(reqMaxPrice) : null,
+        notes: reqNotes.trim() || null,
+      });
+      setRequestModalOpen(false);
+      setReqNotes('');
+      setRequestFeedback(
+        'Ride request posted! Drivers publishing trips on your route can now see your request and match with you.'
+      );
+      await loadMyRideRequests();
+    } catch (err) {
+      setReqError(err instanceof ApiError ? err.message : 'Could not post ride request.');
+    } finally {
+      setSubmittingRequest(false);
+    }
+  };
 
   const fetchJourneys = useCallback(
     async (overrides?: {
@@ -617,11 +724,80 @@ export function RideDiscoveryPage() {
                 </div>
               </div>
 
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-ink/65 shadow-xs ring-1 ring-black/[0.06]">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                {t('rides:discovery.liveDepartures')}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={openRequestRideModal}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Request a ride</span>
+                </Button>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-ink/65 shadow-xs ring-1 ring-black/[0.06]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  {t('rides:discovery.liveDepartures')}
+                </span>
+              </div>
             </div>
+
+            {requestFeedback ? (
+              <Alert tone="success" className="mb-4">
+                {requestFeedback}
+              </Alert>
+            ) : null}
+
+            {myRideRequests.length > 0 ? (
+              <div className="mb-4 rounded-2xl border border-blue-200 bg-blue-50/55 p-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-blue-950 inline-flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-[#2f7bff]" aria-hidden="true" />
+                    <span>Your requested rides ({myRideRequests.length})</span>
+                  </span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {myRideRequests.map((rr) => (
+                    <div
+                      key={rr.id}
+                      className="rounded-xl border border-black/[0.07] bg-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <span className="font-semibold text-ink">
+                          {rr.originName} &rarr; {rr.destinationName}
+                        </span>{' '}
+                        <span className="text-ink/55">
+                          · {rr.travelDate.slice(0, 10)}
+                          {rr.preferredTimeWindow ? ` (${rr.preferredTimeWindow})` : ''} ·{' '}
+                          {rr.seatsNeeded} {rr.seatsNeeded === 1 ? 'seat' : 'seats'}
+                          {rr.maxPricePerSeatRwf
+                            ? ` · ${formatRwf(rr.maxPricePerSeatRwf, locale)} RWF`
+                            : ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {rr.status === 'MATCHED' && rr.matchedJourney ? (
+                          <Link
+                            to={`/rides/${rr.matchedJourney.id}`}
+                            className="inline-flex items-center rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                          >
+                            Driver matched — Book seats
+                          </Link>
+                        ) : (
+                          <span className="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-[11px] font-medium">
+                            Visible to drivers
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await rideRequestsService.cancel(rr.id);
+                            await loadMyRideRequests();
+                          }}
+                          className="text-ink/45 hover:text-rose-600 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {geoMessage ? (
               <Alert tone="info" className="mb-4">
@@ -650,9 +826,15 @@ export function RideDiscoveryPage() {
                   title={t('rides:discovery.emptyTitle')}
                   description={t('rides:discovery.emptyBody')}
                   action={
-                    <Button variant="secondary" onClick={handleReset}>
-                      {t('rides:discovery.clearFilters')}
-                    </Button>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <Button onClick={openRequestRideModal}>
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Request a ride on this route</span>
+                      </Button>
+                      <Button variant="secondary" onClick={handleReset}>
+                        {t('rides:discovery.clearFilters')}
+                      </Button>
+                    </div>
                   }
                 />
               </div>
@@ -708,6 +890,147 @@ export function RideDiscoveryPage() {
               </button>
             </div>
             {filterForm}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Request a Ride Modal */}
+      {requestModalOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Request a ride"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
+          onClick={() => setRequestModalOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 sm:p-6 shadow-xl sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-ink">Request a ride</h2>
+                <p className="text-xs text-ink/60 mt-0.5">
+                  Tell drivers where and when you need to go. Drivers see your request when posting trips and match directly with you.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRequestModalOpen(false)}
+                aria-label="Close"
+                className="grid h-8 w-8 place-items-center rounded-full text-ink/60 hover:bg-black/[0.05] hover:text-ink cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {reqError ? (
+              <Alert tone="danger" className="mb-3">
+                {reqError}
+              </Alert>
+            ) : null}
+
+            <form onSubmit={handleSubmitRideRequest} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="sm:col-span-2">
+                <FormField id="rr-origin" label="Departure">
+                  <PlacePicker
+                    id="rr-origin"
+                    locations={locations}
+                    value={reqOrigin}
+                    onChange={setReqOrigin}
+                    placeholder="Where are you leaving from?"
+                  />
+                </FormField>
+              </div>
+
+              <div className="sm:col-span-2">
+                <FormField id="rr-dest" label="Destination">
+                  <PlacePicker
+                    id="rr-dest"
+                    locations={locations}
+                    value={reqDestination}
+                    onChange={setReqDestination}
+                    placeholder="Where are you going?"
+                  />
+                </FormField>
+              </div>
+
+              <FormField id="rr-date" label="Travel date">
+                <DatePicker
+                  id="rr-date"
+                  value={reqDate}
+                  locale="en"
+                  clearable={false}
+                  onChange={setReqDate}
+                />
+              </FormField>
+
+              <FormField id="rr-window" label="Preferred time">
+                <Select
+                  id="rr-window"
+                  value={reqTimeWindow}
+                  onChange={setReqTimeWindow}
+                  options={[
+                    { value: 'Morning (06:00 - 10:00)', label: 'Morning (06:00 - 10:00)' },
+                    { value: 'Midday (10:00 - 14:00)', label: 'Midday (10:00 - 14:00)' },
+                    { value: 'Afternoon (14:00 - 18:00)', label: 'Afternoon (14:00 - 18:00)' },
+                    { value: 'Evening (18:00 - 21:00)', label: 'Evening (18:00 - 21:00)' },
+                    { value: 'Flexible anytime', label: 'Flexible anytime' },
+                  ]}
+                />
+              </FormField>
+
+              <FormField id="rr-seats" label="Seats needed">
+                <input
+                  id="rr-seats"
+                  type="number"
+                  min={1}
+                  max={8}
+                  required
+                  className="ryder-input"
+                  value={reqSeats}
+                  onChange={(e) => setReqSeats(e.target.value)}
+                />
+              </FormField>
+
+              <FormField id="rr-price" label="Offered fare per seat (RWF)">
+                <input
+                  id="rr-price"
+                  type="number"
+                  min={100}
+                  step={100}
+                  placeholder="e.g. 1500"
+                  className="ryder-input"
+                  value={reqMaxPrice}
+                  onChange={(e) => setReqMaxPrice(e.target.value)}
+                />
+              </FormField>
+
+              <div className="sm:col-span-2">
+                <FormField id="rr-notes" label="Notes for drivers (optional)">
+                  <input
+                    id="rr-notes"
+                    className="ryder-input"
+                    placeholder="Pickup landmark, backpack/luggage, etc."
+                    value={reqNotes}
+                    onChange={(e) => setReqNotes(e.target.value)}
+                  />
+                </FormField>
+              </div>
+
+              <div className="sm:col-span-2 pt-2 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setRequestModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={submittingRequest}>
+                  {submittingRequest ? 'Posting...' : 'Post ride request'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       ) : null}

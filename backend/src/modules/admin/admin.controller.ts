@@ -46,6 +46,7 @@ export class AdminController {
       status: body.status,
       referenceCode: body.referenceCode,
       notes: body.notes,
+      disburseViaKeyypress: body.disburseViaKeyypress,
     });
     return { withdrawal };
   }

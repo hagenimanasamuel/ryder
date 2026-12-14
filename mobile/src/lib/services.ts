@@ -1,4 +1,4 @@
-import type { Booking, Journey } from '../types';
+import type { Booking, DriverWallet, Journey, RideRequest, WithdrawalRequest } from '../types';
 import { apiRequest } from './api';
 
 export async function listJourneys(filters: {
@@ -54,4 +54,29 @@ export async function respondToBooking(id: string, action: 'ACCEPT' | 'REJECT'):
     body: { action },
   });
   return data.booking;
+}
+
+export async function getDriverWallet(): Promise<DriverWallet | null> {
+  const { data } = await apiRequest<{ wallet: DriverWallet | null }>('/driver/wallet');
+  return data.wallet;
+}
+
+export async function requestDriverWithdrawal(input: {
+  grossAmountRwf: number;
+  payoutDestination: string;
+}): Promise<WithdrawalRequest> {
+  const { data } = await apiRequest<{ withdrawal: WithdrawalRequest }>('/driver/wallet/withdraw', {
+    method: 'POST',
+    body: {
+      grossAmountRwf: input.grossAmountRwf,
+      payoutMethod: 'MOMO',
+      payoutDestination: input.payoutDestination,
+    },
+  });
+  return data.withdrawal;
+}
+
+export async function listOpenRideRequests(): Promise<RideRequest[]> {
+  const { data } = await apiRequest<{ rideRequests: RideRequest[] }>('/ride-requests?limit=25');
+  return data.rideRequests;
 }

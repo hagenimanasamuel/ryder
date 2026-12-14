@@ -265,12 +265,62 @@ export interface DriverWalletResponse {
     totalWithdrawnRwf: number;
     transactions: WalletTransaction[];
     withdrawals: WithdrawalRequest[];
-  };
+  } | null;
   rates: {
     processingFeeBps: number;
     ryderCommissionBps: number;
     totalWithdrawalDeductionBps: number;
   };
+}
+
+export type RideRequestStatus = 'OPEN' | 'MATCHED' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
+
+export interface RideRequest {
+  id: string;
+  passengerId: string;
+  originLocationId: string | null;
+  destinationLocationId: string | null;
+  originName: string;
+  originLat: number;
+  originLng: number;
+  destinationName: string;
+  destinationLat: number;
+  destinationLng: number;
+  travelDate: string;
+  preferredTimeWindow: string | null;
+  seatsNeeded: number;
+  maxPricePerSeatRwf: number | null;
+  notes: string | null;
+  status: RideRequestStatus;
+  matchedJourneyId: string | null;
+  matchedAt: string | null;
+  createdAt: string;
+  passenger: {
+    id: string;
+    fullName: string;
+    avatarUrl?: string | null;
+  };
+  matchedJourney?: {
+    id: string;
+    originName: string;
+    destinationName: string;
+    areaName: string | null;
+    departureAt: string | null;
+    isFlexibleDeparture: boolean;
+    instantBook: boolean;
+    availableSeats: number;
+    totalSeats: number;
+    pricePerSeatRwf: number;
+    status: JourneyStatus;
+    driverProfile: {
+      id: string;
+      verificationStatus: DriverVerificationStatus;
+      user: {
+        id: string;
+        fullName: string;
+      };
+    };
+  } | null;
 }
 
 export interface ChatMessage {
