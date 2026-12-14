@@ -32,6 +32,11 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+.claude/
+.cloud-attachments/
+.freebuff/
+AGENTS.md
+tmp-*.ts
 
 # Prisma generated client if custom output or local sqlite/tmp
 backend/prisma/*.db
