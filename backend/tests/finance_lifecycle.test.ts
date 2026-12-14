@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/config/database.js';
 import { seedReferenceLocations } from '../prisma/seed.js';
-import { bookingService } from '../src/services/booking.service.js';
+import { bookingService } from '../src/modules/bookings/bookings.service.js';
 import {
   calculateSegmentPricePerSeatRwf,
   calculateWithdrawalDeductions,

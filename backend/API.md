@@ -33,7 +33,10 @@ All responses follow a uniform envelope:
 - `POST /api/driver/verification` - Submit driver profile for administrator review
 - `GET /api/driver/vehicles` - List driver vehicles
 - `POST /api/driver/vehicles` - Register a vehicle
-- `PATCH /api/driver/vehicles/:id` - Update or toggle active status on owned vehicle
+- `PATCH /api/driver/vehicles/:id` - Edit a vehicle, including `photoUrls` (up to 4 images)
+- `GET /api/drivers/:driverProfileId/reviews` - Driver rating average and latest reviews
+- `POST /api/bookings/:id/review` - Passenger rates the driver after a completed ride (`rating` 1-5, optional `comment`)
+- `GET /api/bookings/:id/review` - The review for this booking, or `null`
 - `GET /api/driver/journeys` - List driver's trips
 - `POST /api/journeys` - Publish a flexible or scheduled trip with area name and pickup radius (km)
 - `PATCH /api/journeys/:id` - Edit an available trip
@@ -46,6 +49,7 @@ All responses follow a uniform envelope:
 - `POST /api/bookings` - Request seats with optional shared pickup pin (`passengerPickupLat`, `passengerPickupLng`) and payment method (`MOMO`, `CARD`, `PAY_ON_MEET`)
 - `GET /api/bookings/me` - List authenticated passenger's bookings
 - `GET /api/bookings/:id` - View booking details
+- `GET /api/bookings/:id/payment` - Check a pending mobile-money payment with KEYYPRESS and return the booking
 - `POST /api/bookings/:id/respond` - Driver accepts or rejects a `PENDING` booking (`{ "action": "ACCEPT" | "REJECT" }`)
 - `POST /api/bookings/:id/cancel` - Passenger cancels a `PENDING` or `CONFIRMED` booking (restores seats if confirmed)
 - `GET /api/messages/threads` - List conversation threads with unread counts
