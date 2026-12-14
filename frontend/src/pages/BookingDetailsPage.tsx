@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Booking } from '../types/api.ts';
+import type { Booking, DriverReview } from '../types/api.ts';
 import type { AppLocale } from '../i18n/index.ts';
 import { useRealtime } from '../context/RealtimeContext.tsx';
 import { bookingsService } from '../services/bookingsService.ts';
+import { reviewsService } from '../services/reviewsService.ts';
 import { ApiError } from '../services/apiClient.ts';
 import { formatKigaliDateTime, formatRwf } from '../utils/format.ts';
 import { bookingStatusTone } from './MyBookingsPage.tsx';
@@ -13,6 +14,7 @@ import { MessageThreadPanel } from '../components/MessageThreadPanel.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { StatusBadge } from '../components/ui/StatusBadge.tsx';
+import { Loader } from '../components/ui/Loader.tsx';
 
 export function BookingDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -25,6 +27,14 @@ export function BookingDetailsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+
+  // Driver rating after the ride
+  const [review, setReview] = useState<DriverReview | null>(null);
+  const [reviewLoaded, setReviewLoaded] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const loadBooking = useCallback(async () => {
     if (!id) return;
@@ -43,6 +53,79 @@ export function BookingDetailsPage() {
     void loadBooking();
   }, [loadBooking, lastEventTick]);
 
+  // A mobile-money payment stays PENDING until the payer enters the PIN.
+  // Ask the provider directly for up to 2 minutes, in case the webhook is late.
+  useEffect(() => {
+    if (!booking || booking.paymentMethod !== 'MOMO' || booking.paymentStatus !== 'PENDING') {
+      return;
+    }
+    let active = true;
+    let tries = 0;
+    const timer = window.setInterval(async () => {
+      tries += 1;
+      if (tries > 24) {
+        window.clearInterval(timer);
+        return;
+      }
+      try {
+        const updated = await bookingsService.refreshPayment(booking.id);
+        if (active && updated.paymentStatus !== 'PENDING') {
+          setBooking(updated);
+          window.clearInterval(timer);
+        }
+      } catch {
+        // Keep trying, the payer may still be on the prompt.
+      }
+    }, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [booking?.id, booking?.paymentMethod, booking?.paymentStatus]);
+
+  useEffect(() => {
+    if (!booking || booking.status !== 'COMPLETED') return;
+    let active = true;
+    void reviewsService
+      .getForBooking(booking.id)
+      .then((data) => {
+        if (!active) return;
+        setReview(data);
+        if (data) {
+          setReviewRating(data.rating);
+          setReviewComment(data.comment ?? '');
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setReviewLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [booking?.id, booking?.status]);
+
+  const handleSubmitReview = async () => {
+    if (!booking) return;
+    if (reviewRating < 1) {
+      setReviewError('Choose a rating from 1 to 5 stars.');
+      return;
+    }
+    setSubmittingReview(true);
+    setReviewError(null);
+    try {
+      const saved = await reviewsService.submitForBooking(booking.id, {
+        rating: reviewRating,
+        comment: reviewComment.trim() || undefined,
+      });
+      setReview(saved);
+    } catch (err) {
+      setReviewError(err instanceof ApiError ? err.message : t('common:errors.generic'));
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   const handleCancel = async () => {
     if (!booking) return;
     setCancelling(true);
@@ -59,8 +142,8 @@ export function BookingDetailsPage() {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8 text-sm text-[var(--color-muted)]">
-        {t('common:actions.loading')}
+      <div className="max-w-3xl mx-auto px-4 py-16 flex items-center justify-center">
+        <Loader label={t('common:actions.loading')} />
       </div>
     );
   }
@@ -85,7 +168,6 @@ export function BookingDetailsPage() {
           to="/bookings"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-brand)] hover:underline"
         >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>{t('bookings:title')}</span>
         </Link>
       </div>
@@ -121,7 +203,9 @@ export function BookingDetailsPage() {
               <dd className="font-medium">
                 {booking.journey.departureAt
                   ? formatKigaliDateTime(booking.journey.departureAt, locale)
-                  : t('rides:card.flexibleDeparture')}
+                  : booking.preferredDepartureTime
+                    ? `Flexible · Preferred ${booking.preferredDepartureTime}`
+                    : t('rides:card.flexibleDeparture')}
               </dd>
             </div>
           ) : null}
@@ -175,6 +259,73 @@ export function BookingDetailsPage() {
           </div>
         ) : null}
       </section>
+
+      {booking.status === 'COMPLETED' ? (
+        <section className="ryder-panel p-6 flex flex-col gap-3">
+          <h2 className="text-base font-semibold">
+            {review ? 'Your rating for the driver' : 'Rate your driver'}
+          </h2>
+
+          {review ? (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-1" aria-label={`${review.rating} of 5 stars`}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    className={`h-4 w-4 ${
+                      star <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
+                    }`}
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+              {review.comment ? (
+                <p className="text-sm text-[var(--color-text)]">{review.comment}</p>
+              ) : null}
+            </div>
+          ) : reviewLoaded ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    aria-label={`${star} star${star === 1 ? '' : 's'}`}
+                    onClick={() => {
+                      setReviewRating(star);
+                      setReviewError(null);
+                    }}
+                    className="cursor-pointer p-0.5"
+                  >
+                    <Star
+                      className={`h-6 w-6 transition ${
+                        star <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                maxLength={500}
+                className="ryder-input"
+                placeholder="Tell other passengers how the ride went (optional)"
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+              />
+              {reviewError ? <Alert tone="danger">{reviewError}</Alert> : null}
+              <div>
+                <Button size="sm" disabled={submittingReview} onClick={handleSubmitReview}>
+                  {submittingReview ? 'Sending...' : 'Submit rating'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Loader label={t('common:actions.loading')} />
+          )}
+        </section>
+      ) : null}
 
       {booking.journey ? (
         <MessageThreadPanel

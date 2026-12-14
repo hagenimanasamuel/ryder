@@ -11,17 +11,27 @@ import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { StatusBadge, type BadgeTone } from '../components/ui/StatusBadge.tsx';
+import { Loader } from '../components/ui/Loader.tsx';
 
 export function bookingStatusTone(status: BookingStatus): BadgeTone {
   switch (status) {
     case 'CONFIRMED':
     case 'COMPLETED':
       return 'success';
+    case 'PENDING_PAYMENT':
     case 'PENDING':
+    case 'AWAITING_START_CONFIRMATION':
+    case 'AWAITING_COMPLETION_CONFIRMATION':
       return 'warning';
-    case 'REJECTED':
+    case 'IN_PROGRESS':
+    case 'ARRIVED_AT_DESTINATION':
+      return 'info';
+    case 'DISPUTED':
     case 'CANCELLED':
+    case 'REFUNDED':
       return 'danger';
+    default:
+      return 'neutral';
   }
 }
 
@@ -50,22 +60,21 @@ export function MyBookingsPage() {
   }, [loadBookings, lastEventTick]);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold text-[var(--color-text)]">{t('bookings:title')}</h1>
-        <p className="text-sm text-[var(--color-muted)]">{t('bookings:subtitle')}</p>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-12 flex flex-col gap-5">
+      <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink">My bookings</h1>
 
       {errorMsg ? <Alert tone="danger">{errorMsg}</Alert> : null}
 
       {loading ? (
-        <p className="text-sm text-[var(--color-muted)]">{t('common:actions.loading')}</p>
+        <div className="py-12 flex items-center justify-center">
+          <Loader label={t('common:actions.loading')} />
+        </div>
       ) : bookings.length === 0 ? (
         <EmptyState
           title={t('bookings:emptyTitle')}
           description={t('bookings:emptyBody')}
           action={
-            <Link to="/">
+            <Link to="/search">
               <Button>{t('common:nav.discover')}</Button>
             </Link>
           }
