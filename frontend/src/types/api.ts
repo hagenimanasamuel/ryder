@@ -57,6 +57,7 @@ export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
+  avatarUrl?: string | null;
   phone: string | null;
   phoneVerified: boolean;
   preferredLocale: AppLocale;
@@ -88,7 +89,29 @@ export interface Vehicle {
   color: string;
   plateNumber: string;
   seatCapacity: number;
+  photoUrls: string[];
   isActive: boolean;
+}
+
+export interface DriverReview {
+  id: string;
+  bookingId: string;
+  driverProfileId: string;
+  passengerId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  passenger: {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+  };
+}
+
+export interface DriverReviewSummary {
+  reviews: DriverReview[];
+  averageRating: number | null;
+  totalReviews: number;
 }
 
 export interface Journey {
@@ -112,6 +135,7 @@ export interface Journey {
   currentLocationName: string | null;
   locationUpdatedAt: string | null;
   isFlexibleDeparture: boolean;
+  instantBook?: boolean;
   departureAt: string | null;
   totalSeats: number;
   availableSeats: number;
@@ -139,6 +163,7 @@ export interface Journey {
     color: string;
     plateNumber: string;
     seatCapacity: number;
+    photoUrls?: string[];
   };
 }
 
@@ -148,6 +173,7 @@ export interface Booking {
   passengerId: string;
   seatsRequested: number;
   totalPriceRwf: number;
+  preferredDepartureTime?: string | null;
   pickupNote: string | null;
   passengerPickupLat: number | null;
   passengerPickupLng: number | null;
