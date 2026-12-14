@@ -45,12 +45,10 @@ ENV PORT=4000
 
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY prisma ./prisma
-COPY package*.json ./
-
-RUN chown -R node:node /app
+COPY --chown=node:node --from=deps /app/node_modules ./node_modules
+COPY --chown=node:node --from=build /app/dist ./dist
+COPY --chown=node:node prisma ./prisma
+COPY --chown=node:node package*.json ./
 
 USER node
 

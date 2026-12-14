@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { useExpressServer } from 'routing-controllers';
 import type { ValidatorOptions } from 'class-validator';
 import { env } from './config/env.js';
+import { createCorsOptions } from './config/cors.js';
 import { controllers } from './modules/index.js';
 import {
   createAuthorizationChecker,
@@ -46,23 +47,16 @@ export function createApp() {
   app.use(requestIdMiddleware);
   app.use(httpRequestLoggerMiddleware);
 
+  const corsMiddleware = cors(createCorsOptions());
+  app.use(corsMiddleware);
+
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      crossOriginOpenerPolicy: false,
       contentSecurityPolicy: false,
       hsts: env.NODE_ENV === 'production' ? { maxAge: 31_536_000, includeSubDomains: true } : false,
       referrerPolicy: { policy: 'no-referrer' },
-    })
-  );
-
-  app.use(
-    cors({
-      origin: env.CORS_ORIGIN.split(',')
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-      credentials: true,
-      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
     })
   );
   app.use(compression());

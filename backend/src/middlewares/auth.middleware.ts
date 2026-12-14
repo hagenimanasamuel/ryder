@@ -21,13 +21,21 @@ declare module 'express-serve-static-core' {
 }
 
 function extractToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer.length > 0) return bearer;
+  }
   const cookieToken = req.cookies?.[env.COOKIE_NAME];
   if (typeof cookieToken === 'string' && cookieToken.length > 0) {
     return cookieToken;
   }
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    return authHeader.slice(7).trim();
+  // Browser EventSource cannot attach custom Authorization headers when Safari blocks third-party cookies.
+  if (req.method === 'GET' && req.originalUrl.startsWith('/api/events')) {
+    const queryToken = req.query?.token;
+    if (typeof queryToken === 'string' && queryToken.trim().length > 0) {
+      return queryToken.trim();
+    }
   }
   return null;
 }

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext.tsx';
+import { setStoredAuthToken } from '../services/apiClient.ts';
 import { AuthShell } from '../components/auth/AuthShell.tsx';
 import { Loader } from '../components/ui/Loader.tsx';
 
@@ -19,6 +20,19 @@ export function GoogleCallbackPage() {
       if (error) {
         navigate(`/login?error=${encodeURIComponent(error)}`, { replace: true });
         return;
+      }
+
+      if (typeof window !== 'undefined' && window.location.hash) {
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const hashToken = hashParams.get('token');
+        if (hashToken) {
+          setStoredAuthToken(hashToken);
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+        }
       }
 
       const user = await refreshUser();

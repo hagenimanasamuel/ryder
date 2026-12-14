@@ -34,14 +34,14 @@ export class AuthController {
   async register(@Body({ validate: true, type: RegisterDto }) body: RegisterDto, @Req() req: Request) {
     const result = await authService.register(body);
     req.res?.cookie(env.COOKIE_NAME, result.token, sessionCookieOptions());
-    return created({ user: result.user });
+    return created({ user: result.user, token: result.token });
   }
 
   @Post('/login')
   async login(@Body({ validate: true, type: LoginDto }) body: LoginDto, @Req() req: Request) {
     const result = await authService.login(body);
     req.res?.cookie(env.COOKIE_NAME, result.token, sessionCookieOptions());
-    return ok({ user: result.user });
+    return ok({ user: result.user, token: result.token });
   }
 
   /**
@@ -57,13 +57,8 @@ export class AuthController {
 
   @Post('/logout')
   logout(@Req() req: Request) {
-    const isProduction = env.NODE_ENV === 'production';
-    req.res?.clearCookie(env.COOKIE_NAME, {
-      httpOnly: true,
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: isProduction,
-      path: '/',
-    });
+    const { maxAge: _maxAge, ...clearOpts } = sessionCookieOptions();
+    req.res?.clearCookie(env.COOKIE_NAME, clearOpts);
     return ok({ loggedOut: true });
   }
 
@@ -151,7 +146,9 @@ export class AuthController {
       const redirectUri = resolveGoogleRedirectUri(req.protocol, req.get('host'));
       const result = await authService.handleGoogleCallback({ code, state, redirectUri });
       res.cookie(env.COOKIE_NAME, result.token, sessionCookieOptions());
-      res.redirect(`${frontendUrl}/auth/google/callback?status=success`);
+      res.redirect(
+        `${frontendUrl}/auth/google/callback?status=success#token=${encodeURIComponent(result.token)}`
+      );
     } catch {
       res.redirect(`${frontendUrl}/login?error=google_failed`);
     }
