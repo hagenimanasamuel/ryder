@@ -13,7 +13,6 @@ import { Button } from '../components/ui/Button.tsx';
 import { FormField } from '../components/ui/FormField.tsx';
 import { Select } from '../components/ui/Select.tsx';
 import { AuthShell } from '../components/auth/AuthShell.tsx';
-import { GoogleAuthButton } from '../components/auth/GoogleAuthButton.tsx';
 import {
   ALL_COUNTRY_OPTIONS,
   formatPhoneToE164,
@@ -278,18 +277,6 @@ export function RegisterPage() {
 
         {step === 1 ? (
           <>
-            <div className="mb-1">
-              <GoogleAuthButton from="register" role={role} />
-            </div>
-
-            <div className="relative my-1 flex items-center justify-center">
-              <div className="h-px w-full bg-black/[0.08]" aria-hidden="true" />
-              <span className="bg-[#fafafa] px-3 text-xs font-medium uppercase tracking-wider text-ink/40">
-                {t('auth:shared.orContinueWith')}
-              </span>
-              <div className="h-px w-full bg-black/[0.08]" aria-hidden="true" />
-            </div>
-
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
                 id="reg-first-name"

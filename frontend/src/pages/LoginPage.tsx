@@ -11,7 +11,6 @@ import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { FormField } from '../components/ui/FormField.tsx';
 import { AuthShell } from '../components/auth/AuthShell.tsx';
-import { GoogleAuthButton } from '../components/auth/GoogleAuthButton.tsx';
 
 export function LoginPage() {
   const { t } = useTranslation(['auth', 'common']);
@@ -99,18 +98,6 @@ export function LoginPage() {
           {activeError}
         </Alert>
       ) : null}
-
-      <div className="mb-5">
-        <GoogleAuthButton from="login" />
-      </div>
-
-      <div className="relative mb-5 flex items-center justify-center">
-        <div className="h-px w-full bg-black/[0.08]" aria-hidden="true" />
-        <span className="bg-[#fafafa] px-3 text-xs font-medium uppercase tracking-wider text-ink/40">
-          {t('auth:shared.orContinueWith')}
-        </span>
-        <div className="h-px w-full bg-black/[0.08]" aria-hidden="true" />
-      </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <FormField
