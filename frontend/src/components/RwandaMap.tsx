@@ -54,6 +54,15 @@ function createMarkerIcon(selected: boolean, kind: 'origin' | 'destination' | 'u
   });
 }
 
+function createCarIcon() {
+  return L.divIcon({
+    className: 'ryder-map-car',
+    html: `<div style="display:grid;place-items:center;width:30px;height:30px;border-radius:9999px;background:#ffffff;border:2px solid #16284D;box-shadow:0 2px 8px rgba(0,0,0,0.28);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#16284D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l1.8-4.6A2 2 0 0 1 7.7 7h8.6a2 2 0 0 1 1.9 1.4L20 13"/><path d="M3 13h18v4h-2.5M5.5 17H3v-4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+}
+
 function MapViewSync({
   center,
   zoom,
@@ -96,6 +105,12 @@ interface RwandaMapProps {
   previewRadiusKm?: number;
   directionsOrigin?: [number, number] | null;
   heightClassName?: string;
+  /** Fill the remaining height of a flex column instead of using a fixed height. */
+  fill?: boolean;
+  /** Drop the framed panel chrome for edge-to-edge map layouts. */
+  bare?: boolean;
+  /** Hide the map control buttons (location, layers, reset view). */
+  hideControls?: boolean;
 }
 
 export function RwandaMap({
@@ -109,6 +124,9 @@ export function RwandaMap({
   previewRadiusKm,
   directionsOrigin,
   heightClassName = 'h-[360px] lg:h-[560px]',
+  fill = false,
+  bare = false,
+  hideControls = false,
 }: RwandaMapProps) {
   const { t, i18n } = useTranslation(['rides', 'common']);
   const locale = (i18n.language as AppLocale) || 'en';
@@ -201,9 +219,13 @@ export function RwandaMap({
 
   const wrapperClass = fullscreen
     ? 'fixed inset-0 z-[9999] bg-[var(--color-background)] flex flex-col'
-    : 'ryder-panel overflow-hidden flex flex-col';
+    : `overflow-hidden flex flex-col${bare ? ' bg-white' : ' ryder-panel'}${fill ? ' h-full' : ''}`;
 
-  const mapContainerHeight = fullscreen ? 'flex-1 min-h-0' : heightClassName;
+  const mapContainerHeight = fullscreen
+    ? 'flex-1 min-h-0'
+    : fill
+      ? 'h-[360px] max-lg:h-[300px] lg:grow lg:min-h-0'
+      : heightClassName;
 
   const mapElement = (
     <div className={wrapperClass}>
@@ -225,7 +247,7 @@ export function RwandaMap({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={`flex flex-wrap items-center gap-1.5 ${hideControls ? 'hidden' : ''}`}>
           {fullscreen && journeys.length > 0 ? (
             <Button
               variant="secondary"
@@ -240,9 +262,14 @@ export function RwandaMap({
           ) : null}
 
           {onRequestUserLocation ? (
-            <Button variant="secondary" size="sm" onClick={onRequestUserLocation}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onRequestUserLocation}
+              aria-label={t('rides:map.myLocation')}
+            >
               <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t('rides:map.myLocation')}</span>
+              <span className="max-sm:hidden">{t('rides:map.myLocation')}</span>
             </Button>
           ) : null}
 
@@ -252,18 +279,28 @@ export function RwandaMap({
             onClick={() =>
               setLayerMode((mode) => (mode === 'street' ? 'satellite' : 'street'))
             }
+            aria-label={
+              layerMode === 'street'
+                ? t('rides:map.satelliteView')
+                : t('rides:map.streetView')
+            }
           >
             <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>
+            <span className="max-sm:hidden">
               {layerMode === 'street'
                 ? t('rides:map.satelliteView')
                 : t('rides:map.streetView')}
             </span>
           </Button>
 
-          <Button variant="secondary" size="sm" onClick={handleResetView}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleResetView}
+            aria-label={t('rides:map.resetView')}
+          >
             <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t('rides:map.resetView')}</span>
+            <span className="max-sm:hidden">{t('rides:map.resetView')}</span>
           </Button>
 
           <Button
@@ -322,7 +359,9 @@ export function RwandaMap({
               <Marker
                 key={journey.id}
                 position={[journey.originLat, journey.originLng]}
-                icon={createMarkerIcon(isSelected, 'origin')}
+                icon={
+                  selectedJourneyId ? createMarkerIcon(isSelected, 'origin') : createCarIcon()
+                }
                 eventHandlers={{
                   click: () => onSelectJourney(journey.id),
                 }}

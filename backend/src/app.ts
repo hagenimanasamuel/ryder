@@ -1,53 +1,115 @@
+import 'reflect-metadata';
 import express from 'express';
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
-import cookieParser from 'cookie-parser';
+import { useExpressServer } from 'routing-controllers';
+import type { ValidatorOptions } from 'class-validator';
 import { env } from './config/env.js';
-import healthRoutes from './routes/health.routes.js';
-import authRoutes from './routes/auth.routes.js';
-import locationsRoutes from './routes/locations.routes.js';
-import driverRoutes from './routes/driver.routes.js';
-import journeysRoutes from './routes/journeys.routes.js';
-import bookingsRoutes from './routes/bookings.routes.js';
-import messagesRoutes from './routes/messages.routes.js';
-import eventsRoutes from './routes/events.routes.js';
-import reportsRoutes from './routes/reports.routes.js';
-import adminRoutes from './routes/admin.routes.js';
-import walletRoutes from './routes/wallet.routes.js';
-import { notFoundHandler } from './middleware/notFound.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { createCorsOptions } from './config/cors.js';
+import { controllers } from './modules/index.js';
+import {
+  createAuthorizationChecker,
+  createCurrentUserChecker,
+} from './middlewares/auth.middleware.js';
+import { ErrorHandler } from './middlewares/error.handler.js';
+import {
+  httpRequestLoggerMiddleware,
+  requestIdMiddleware,
+} from './middlewares/logging.middleware.js';
+import {
+  authLoginRateLimit,
+  authRegisterRateLimit,
+  globalApiRateLimit,
+  guestWriteRateLimit,
+  passwordResetRateLimit,
+  webhookRateLimit,
+  writeRateLimit,
+} from './middlewares/rate-limit.middleware.js';
+import { apiRequestTimeout } from './middlewares/request-timeout.middleware.js';
+import { notFoundHandler } from './middlewares/not-found.middleware.js';
+import { ResponseInterceptor } from './interceptors/response.interceptor.js';
+
+const validationOptions: ValidatorOptions = {
+  whitelist: true,
+  forbidNonWhitelisted: false,
+};
 
 export function createApp() {
   const app = express();
 
+  app.disable('x-powered-by');
   if (env.TRUST_PROXY) {
     app.set('trust proxy', 1);
   }
 
-  app.use(helmet());
+  app.use(requestIdMiddleware);
+  app.use(httpRequestLoggerMiddleware);
+
+  const corsMiddleware = cors(createCorsOptions());
+  app.use(corsMiddleware);
+
   app.use(
-    cors({
-      origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
-      credentials: true,
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      crossOriginOpenerPolicy: false,
+      contentSecurityPolicy: false,
+      hsts: env.NODE_ENV === 'production' ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+      referrerPolicy: { policy: 'no-referrer' },
     })
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(compression());
+
+  // Vehicle forms carry up to 4 compressed photos, so this path gets more room.
+  app.use('/api/driver/vehicles', express.json({ limit: '4mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        // Webhook signatures are checked against the exact bytes received.
+        (req as unknown as { rawBody?: string }).rawBody = buf.toString('utf8');
+      },
+    })
+  );
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+  app.use((req, _res, next) => {
+    (req as unknown as { _body?: boolean })._body = true;
+    next();
+  });
   app.use(cookieParser());
 
-  app.use('/api', healthRoutes);
-  app.use('/api', authRoutes);
-  app.use('/api', locationsRoutes);
-  app.use('/api', driverRoutes);
-  app.use('/api', journeysRoutes);
-  app.use('/api', bookingsRoutes);
-  app.use('/api', messagesRoutes);
-  app.use('/api', eventsRoutes);
-  app.use('/api', reportsRoutes);
-  app.use('/api', adminRoutes);
-  app.use('/api', walletRoutes);
+  // Per-route limits sit in front of the controllers; the blanket limit caps everything.
+  app.use('/api/auth/login', authLoginRateLimit);
+  app.use('/api/auth/register', authRegisterRateLimit);
+  app.use('/api/auth/forgot-password', passwordResetRateLimit);
+  app.use('/api/auth/reset-password', passwordResetRateLimit);
+  app.use('/api/bookings/guest', guestWriteRateLimit);
+  app.use('/api/webhooks/keyypress', webhookRateLimit);
+  // Every non-GET API call shares one write budget, on top of the limits above.
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      next();
+      return;
+    }
+    void writeRateLimit(req, res, next);
+  });
+  app.use('/api', globalApiRateLimit);
+  app.use('/api', apiRequestTimeout());
+
+  useExpressServer(app, {
+    routePrefix: '/api',
+    controllers: Object.values(controllers),
+    validation: validationOptions,
+    classTransformer: true,
+    authorizationChecker: createAuthorizationChecker(),
+    currentUserChecker: createCurrentUserChecker(),
+    defaultErrorHandler: false,
+    middlewares: [ErrorHandler],
+    interceptors: [ResponseInterceptor],
+  });
 
   app.use(notFoundHandler);
-  app.use(errorHandler);
 
   return app;
 }

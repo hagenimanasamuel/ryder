@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth } from './AuthContext.tsx';
+import { API_BASE_URL, getStoredAuthToken } from '../services/apiClient.ts';
 import { messagesService } from '../services/messagesService.ts';
 
 interface RealtimeContextValue {
@@ -22,9 +23,6 @@ const RealtimeContext = createContext<RealtimeContextValue>({
   lastEventTick: 0,
   refreshCounts: async () => {},
 });
-
-const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://localhost:4000/api';
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -55,7 +53,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const source = new EventSource(`${API_BASE_URL}/events`, { withCredentials: true });
+    const token = getStoredAuthToken();
+    const eventsUrl = token
+      ? `${API_BASE_URL}/events?token=${encodeURIComponent(token)}`
+      : `${API_BASE_URL}/events`;
+    const source = new EventSource(eventsUrl, { withCredentials: true });
 
     const bump = () => {
       setLastEventTick((n) => n + 1);
@@ -66,6 +68,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     source.addEventListener('message:new', bump);
     source.addEventListener('booking:updated', bump);
     source.addEventListener('verification:updated', bump);
+    source.addEventListener('wallet:updated', bump);
+    source.addEventListener('ride-request:matched', bump);
 
     source.onerror = () => {
       setLiveConnected(false);

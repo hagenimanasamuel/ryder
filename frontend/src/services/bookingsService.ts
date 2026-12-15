@@ -1,5 +1,5 @@
-import type { Booking, PaymentMethod, UserReport } from '../types/api.ts';
-import { apiRequest } from './apiClient.ts';
+import type { AuthUser, Booking, PaymentMethod, UserReport } from '../types/api.ts';
+import { apiRequest, setStoredAuthToken } from './apiClient.ts';
 
 export const bookingsService = {
   async listMine(): Promise<Booking[]> {
@@ -17,9 +17,16 @@ export const bookingsService = {
     return data.booking;
   },
 
+  /** Asks the provider for the latest mobile-money status while the PIN prompt is open. */
+  async refreshPayment(id: string): Promise<Booking> {
+    const { data } = await apiRequest<{ booking: Booking }>(`/bookings/${id}/payment`);
+    return data.booking;
+  },
+
   async requestSeats(payload: {
     journeyId: string;
     seatsRequested: number;
+    preferredDepartureTime?: string;
     pickupNote?: string;
     passengerPickupLat?: number | null;
     passengerPickupLng?: number | null;
@@ -27,12 +34,39 @@ export const bookingsService = {
     passengerDropoffLng?: number | null;
     passengerDropoffName?: string | null;
     paymentMethod?: PaymentMethod;
+    payerPhone?: string;
   }): Promise<Booking> {
     const { data } = await apiRequest<{ booking: Booking }>('/bookings', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
     return data.booking;
+  },
+
+  /** Books seats with no account. Creates a passenger account with the given email and starts a session. */
+  async requestGuestSeats(payload: {
+    journeyId: string;
+    seatsRequested: number;
+    passengerName: string;
+    passengerEmail: string;
+    passengerPhone: string;
+    preferredLocale?: 'en' | 'rw' | 'ar';
+    preferredDepartureTime?: string;
+    pickupNote?: string;
+    passengerPickupLat?: number | null;
+    passengerPickupLng?: number | null;
+    paymentMethod?: PaymentMethod;
+    payerPhone?: string;
+  }): Promise<{ booking: Booking; user: AuthUser }> {
+    const { data } = await apiRequest<{ booking: Booking; user: AuthUser; token?: string }>(
+      '/bookings/guest',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    if (data.token) setStoredAuthToken(data.token);
+    return { booking: data.booking, user: data.user };
   },
 
   async respond(id: string, action: 'ACCEPT' | 'REJECT'): Promise<Booking> {

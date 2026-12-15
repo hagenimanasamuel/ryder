@@ -3,10 +3,14 @@ import { AuthProvider } from './context/AuthContext.tsx';
 import { RealtimeProvider } from './context/RealtimeContext.tsx';
 import { AppLayout } from './layouts/AppLayout.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
+import { HomePage } from './pages/HomePage.tsx';
 import { RideDiscoveryPage } from './pages/RideDiscoveryPage.tsx';
 import { RideDetailsPage } from './pages/RideDetailsPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { RegisterPage } from './pages/RegisterPage.tsx';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.tsx';
+import { ResetPasswordPage } from './pages/ResetPasswordPage.tsx';
+import { GoogleCallbackPage } from './pages/GoogleCallbackPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
 import { MyBookingsPage } from './pages/MyBookingsPage.tsx';
 import { BookingDetailsPage } from './pages/BookingDetailsPage.tsx';
@@ -21,11 +25,14 @@ export default function App() {
       <RealtimeProvider>
         <AppLayout>
           <Routes>
-            <Route path="/" element={<RideDiscoveryPage />} />
+            <Route path="/" element={<HomePage />} />
             <Route path="/search" element={<RideDiscoveryPage />} />
             <Route path="/rides/:id" element={<RideDetailsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
             <Route
               path="/profile"
               element={
@@ -63,6 +70,22 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['DRIVER', 'ADMIN']}>
                   <DriverDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/driver/:tab"
+              element={
+                <ProtectedRoute allowedRoles={['DRIVER', 'ADMIN']}>
+                  <DriverDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/:tab"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <AdminDashboardPage />
                 </ProtectedRoute>
               }
             />

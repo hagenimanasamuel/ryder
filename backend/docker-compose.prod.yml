@@ -1,0 +1,70 @@
+name: ryder-prod
+
+x-app-image: &app-image
+  image: ${RYDER_IMAGE:-ryder-prod-server:latest}
+  env_file:
+    - .env
+  environment: &app-env
+    NODE_ENV: production
+    PORT: "4000"
+    TRUST_PROXY: "true"
+    AUTO_MIGRATE_ON_STARTUP: "false"
+    DATABASE_URL: postgresql://${POSTGRES_USER:-ryder}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ryder_db}?schema=public
+
+services:
+  migrate:
+    <<: *app-image
+    container_name: ryder-prod-migrate
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["./node_modules/.bin/prisma", "migrate", "deploy"]
+
+  api:
+    <<: *app-image
+    container_name: ryder-prod-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "4000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  db:
+    image: postgres:16-alpine
+    container_name: ryder-prod-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ryder}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ryder_db}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-ryder} -d ${POSTGRES_DB:-ryder_db}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+    name: ryder_prod_pgdata

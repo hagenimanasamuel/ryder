@@ -2,10 +2,10 @@ import request from 'supertest';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/config/database.js';
-import { driverRepository } from '../src/repositories/driver.repository.js';
-import { journeyService } from '../src/services/journey.service.js';
-import { adminService } from '../src/services/admin.service.js';
-import { translateMessageText } from '../src/services/translation.service.js';
+import { driverRepository } from '../src/modules/drivers/drivers.repository.js';
+import { journeyService } from '../src/modules/journeys/journeys.service.js';
+import { adminService } from '../src/modules/admin/admin.service.js';
+import { translateMessageText } from '../src/modules/messages/translation.service.js';
 import { signAuthToken } from '../src/utils/jwt.js';
 
 describe('Backend domain validation, RBAC, and business rules', () => {

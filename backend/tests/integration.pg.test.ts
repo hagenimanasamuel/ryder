@@ -175,24 +175,16 @@ describe.skipIf(!hasDatabase)('Live PostgreSQL end-to-end & concurrency integrat
     expect(jrnRes.body.data.journey.pickupRadiusKm).toBe(8);
     journeyId = jrnRes.body.data.journey.id;
 
-    // 7b. Passenger sends a Kinyarwanda message and driver uses Understand in English
-    const msgRes = await request(app)
+    // 7b. Passenger cannot message the driver before booking the ride
+    const earlyMsgRes = await request(app)
       .post('/api/messages')
       .set('Cookie', p1Cookie)
       .send({
         journeyId,
         body: 'Muraho, ndi ku irembo',
-        sourceLocale: 'rw',
       });
-    expect(msgRes.status).toBe(201);
-    const messageId = msgRes.body.data.message.id;
-
-    const understandRes = await request(app)
-      .post(`/api/messages/${messageId}/understand`)
-      .set('Cookie', driverCookie)
-      .send({ targetLocale: 'en' });
-    expect(understandRes.status).toBe(200);
-    expect(understandRes.body.data.translation.translatedText.toLowerCase()).toContain('gate');
+    expect(earlyMsgRes.status).toBe(403);
+    expect(earlyMsgRes.body.error.code).toBe('BOOKING_REQUIRED');
 
     // 8. Public ride discovery finds the journey
     const searchRes = await request(app).get('/api/journeys?destination=Kigali');
@@ -217,6 +209,25 @@ describe.skipIf(!hasDatabase)('Live PostgreSQL end-to-end & concurrency integrat
       .send({ journeyId, seatsRequested: 2, pickupNote: 'Near gate' });
     expect(b1Res.status).toBe(201);
     const booking1Id = b1Res.body.data.booking.id;
+
+    // 10b. After booking, the passenger sends a Kinyarwanda message and the driver uses Understand
+    const msgRes = await request(app)
+      .post('/api/messages')
+      .set('Cookie', p1Cookie)
+      .send({
+        journeyId,
+        body: 'Muraho, ndi ku irembo',
+        sourceLocale: 'rw',
+      });
+    expect(msgRes.status).toBe(201);
+    const messageId = msgRes.body.data.message.id;
+
+    const understandRes = await request(app)
+      .post(`/api/messages/${messageId}/understand`)
+      .set('Cookie', driverCookie)
+      .send({ targetLocale: 'en' });
+    expect(understandRes.status).toBe(200);
+    expect(understandRes.body.data.translation.translatedText.toLowerCase()).toContain('gate');
 
     const b2Res = await request(app)
       .post('/api/bookings')

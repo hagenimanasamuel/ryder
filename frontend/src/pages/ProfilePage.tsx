@@ -1,131 +1,308 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { useMemo, useState } from 'react';
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { useAuth } from '../context/AuthContext.tsx';
 import { authService } from '../services/authService.ts';
+import { sanitizePhoneInput } from '../utils/format.ts';
 import { ApiError } from '../services/apiClient.ts';
-import type { AppLocale } from '../i18n/index.ts';
+import { VerificationBadge } from '../components/VerificationBadge.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
-import { FormField } from '../components/ui/FormField.tsx';
 
-interface ProfileFormValues {
-  fullName: string;
-  phone: string;
-  preferredLocale: AppLocale;
-  universityOrOrg: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-  notes: string;
+function validateRwandaPhoneOptional(raw: string): {
+  valid: boolean;
+  operator: 'MTN MoMo' | 'Airtel Money' | null;
+  error: string | null;
+} {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { valid: true, operator: null, error: null };
+  }
+  const parsed = parsePhoneNumberFromString(trimmed, 'RW');
+  if (!parsed || !parsed.isValid()) {
+    return { valid: false, operator: null, error: 'Enter a valid phone number.' };
+  }
+  if (parsed.country === 'RW') {
+    const national = parsed.nationalNumber;
+    if (/^7[89]\d{7}$/.test(national)) {
+      return { valid: true, operator: 'MTN MoMo', error: null };
+    }
+    if (/^7[23]\d{7}$/.test(national)) {
+      return { valid: true, operator: 'Airtel Money', error: null };
+    }
+  }
+  return { valid: true, operator: null, error: null };
 }
 
 export function ProfilePage() {
   const { user, setUser } = useAuth();
-  const { t, i18n } = useTranslation(['auth', 'common']);
+
+  const [fullName, setFullName] = useState(user?.fullName ?? '');
+  const [fullNameTouched, setFullNameTouched] = useState(false);
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const [universityOrOrg, setUniversityOrOrg] = useState(
+    user?.passengerProfile?.universityOrOrg ?? ''
+  );
+  const [emergencyContactName, setEmergencyContactName] = useState(
+    user?.passengerProfile?.emergencyContactName ?? ''
+  );
+  const [emergencyContactPhone, setEmergencyContactPhone] = useState(
+    user?.passengerProfile?.emergencyContactPhone ?? ''
+  );
+  const [notes, setNotes] = useState(user?.passengerProfile?.notes ?? '');
+
+  const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { isSubmitting },
-  } = useForm<ProfileFormValues>({
-    values: {
-      fullName: user?.fullName ?? '',
-      phone: user?.phone ?? '',
-      preferredLocale: user?.preferredLocale ?? 'en',
-      universityOrOrg: user?.passengerProfile?.universityOrOrg ?? '',
-      emergencyContactName: user?.passengerProfile?.emergencyContactName ?? '',
-      emergencyContactPhone: user?.passengerProfile?.emergencyContactPhone ?? '',
-      notes: user?.passengerProfile?.notes ?? '',
-    },
-  });
+  const fullNameError = useMemo(() => {
+    const trimmed = fullName.trim();
+    if (!trimmed) return 'Full name is required.';
+    if (trimmed.length < 2) return 'Enter at least 2 characters.';
+    return null;
+  }, [fullName]);
 
-  const onSubmit = async (values: ProfileFormValues) => {
+  const phoneValidation = useMemo(() => validateRwandaPhoneOptional(phone), [phone]);
+  const ecPhoneValidation = useMemo(
+    () => validateRwandaPhoneOptional(emergencyContactPhone),
+    [emergencyContactPhone]
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFullNameTouched(true);
+    setPhoneTouched(true);
+    if (fullNameError || !phoneValidation.valid || !ecPhoneValidation.valid) {
+      return;
+    }
+
     setStatusMsg(null);
     setErrorMsg(null);
+    setSaving(true);
     try {
       const updated = await authService.updateProfile({
-        fullName: values.fullName,
-        phone: values.phone || null,
-        preferredLocale: values.preferredLocale,
-        universityOrOrg: values.universityOrOrg || null,
-        emergencyContactName: values.emergencyContactName || null,
-        emergencyContactPhone: values.emergencyContactPhone || null,
-        notes: values.notes || null,
+        fullName: fullName.trim(),
+        phone: phone.trim() || null,
+        preferredLocale: 'en',
+        universityOrOrg: universityOrOrg.trim() || null,
+        emergencyContactName: emergencyContactName.trim() || null,
+        emergencyContactPhone: emergencyContactPhone.trim() || null,
+        notes: notes.trim() || null,
       });
       setUser(updated);
-      await i18n.changeLanguage(updated.preferredLocale);
-      setStatusMsg(t('auth:profile.saveSuccess'));
+      setStatusMsg('Profile updated.');
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : t('common:errors.generic'));
+      setErrorMsg(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
+  const initials = (user?.fullName || 'R')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+
+  const roleLabel =
+    user?.role === 'ADMIN' ? 'Admin' : user?.role === 'DRIVER' ? 'Driver' : 'Passenger';
+
+  const memberSince = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric',
+      })
+    : null;
+
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
-      <div className="ryder-panel p-6">
-        <h1 className="text-xl font-semibold">{t('auth:profile.title')}</h1>
-        <p className="text-sm text-[var(--color-muted)] mt-1">{user?.email}</p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-12 flex flex-col gap-6">
+      <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink">Profile</h1>
 
-        {statusMsg ? (
-          <Alert tone="success" className="mt-4">
-            {statusMsg}
-          </Alert>
-        ) : null}
-        {errorMsg ? (
-          <Alert tone="danger" className="mt-4">
-            {errorMsg}
-          </Alert>
-        ) : null}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Account Card & Quick Links */}
+        <aside className="lg:col-span-4 flex flex-col gap-4">
+          <section className="rounded-2xl border border-black/[0.08] bg-white p-6 shadow-[0_14px_34px_-26px_rgba(15,23,42,0.22)] flex flex-col items-center text-center">
+            <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-[#eef5ff] text-2xl font-bold text-[#16284d] ring-4 ring-[#eef5ff]/70">
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.fullName}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initials
+              )}
+            </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField id="profile-name" label={t('auth:profile.fullName')}>
-            <input id="profile-name" className="ryder-input" {...register('fullName')} />
-          </FormField>
+            <h2 className="mt-4 text-lg font-bold tracking-tight text-ink">{user?.fullName}</h2>
+            <p className="mt-0.5 text-xs text-ink/55 break-all">{user?.email}</p>
 
-          <FormField
-            id="profile-phone"
-            label={t('auth:profile.phone')}
-            hint={t('auth:profile.phoneReadyNote')}
-          >
-            <input id="profile-phone" type="tel" className="ryder-input" {...register('phone')} />
-          </FormField>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-ink/75">
+                {roleLabel}
+              </span>
+              {user?.driverProfile ? (
+                <VerificationBadge status={user.driverProfile.verificationStatus} />
+              ) : null}
+            </div>
 
-          <FormField id="profile-locale" label={t('auth:profile.preferredLocale')}>
-            <select id="profile-locale" className="ryder-input" {...register('preferredLocale')}>
-              <option value="en">{t('common:language.en')}</option>
-              <option value="rw">{t('common:language.rw')}</option>
-              <option value="ar">{t('common:language.ar')}</option>
-            </select>
-          </FormField>
+            <dl className="mt-5 w-full border-t border-black/[0.06] pt-4 flex flex-col gap-2.5 text-xs text-start">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-ink/50">Email</dt>
+                <dd className="font-medium text-emerald-700">Saved</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-ink/50">Phone</dt>
+                <dd className="font-medium text-ink">{user?.phone || 'Not set'}</dd>
+              </div>
+              {memberSince ? (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink/50">Member since</dt>
+                  <dd className="font-medium text-ink">{memberSince}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
 
-          <FormField id="profile-org" label={t('auth:profile.universityOrOrg')}>
-            <input id="profile-org" className="ryder-input" {...register('universityOrOrg')} />
-          </FormField>
+        </aside>
 
-          <FormField id="profile-ec-name" label={t('auth:profile.emergencyContactName')}>
-            <input id="profile-ec-name" className="ryder-input" {...register('emergencyContactName')} />
-          </FormField>
+        {/* Right Column: Editable Sections */}
+        <form onSubmit={handleSubmit} className="lg:col-span-8 flex flex-col gap-5">
+          {statusMsg ? <Alert tone="success">{statusMsg}</Alert> : null}
+          {errorMsg ? <Alert tone="danger">{errorMsg}</Alert> : null}
 
-          <FormField id="profile-ec-phone" label={t('auth:profile.emergencyContactPhone')}>
-            <input
-              id="profile-ec-phone"
-              type="tel"
-              className="ryder-input"
-              {...register('emergencyContactPhone')}
-            />
-          </FormField>
+          <section className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 shadow-[0_14px_34px_-26px_rgba(15,23,42,0.22)] flex flex-col gap-4">
+            <h2 className="text-base font-semibold text-ink">Personal information</h2>
 
-          <div className="sm:col-span-2">
-            <FormField id="profile-notes" label={t('auth:profile.notes')}>
-              <textarea id="profile-notes" rows={3} className="ryder-input" {...register('notes')} />
-            </FormField>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label htmlFor="profile-name" className="block text-xs font-medium text-ink/75">
+                  Full name <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  id="profile-name"
+                  required
+                  className={`auth-input ${
+                    fullNameTouched && fullNameError ? '!border-b-rose-500' : ''
+                  }`}
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (!fullNameTouched) setFullNameTouched(true);
+                  }}
+                  onBlur={() => setFullNameTouched(true)}
+                />
+                {fullNameTouched && fullNameError ? (
+                  <p className="mt-1 text-[11px] text-rose-600">{fullNameError}</p>
+                ) : null}
+              </div>
 
-          <div className="sm:col-span-2 flex justify-end">
-            <Button type="submit" disabled={isSubmitting}>
-              {t('common:actions.save')}
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="profile-phone" className="block text-xs font-medium text-ink/75">
+                    Phone number
+                  </label>
+                  {phoneValidation.operator ? (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      {phoneValidation.operator}
+                    </span>
+                  ) : null}
+                </div>
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="078 000 0000"
+                  className={`auth-input ${
+                    phoneTouched && !phoneValidation.valid ? '!border-b-rose-500' : ''
+                  }`}
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(sanitizePhoneInput(e.target.value));
+                    if (!phoneTouched) setPhoneTouched(true);
+                  }}
+                  onBlur={() => setPhoneTouched(true)}
+                />
+                {phoneTouched && phoneValidation.error ? (
+                  <p className="mt-1 text-[11px] text-rose-600">{phoneValidation.error}</p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="profile-org" className="block text-xs font-medium text-ink/75">
+                  University or organization
+                </label>
+                <input
+                  id="profile-org"
+                  placeholder="e.g. INES-Ruhengeri"
+                  className="auth-input"
+                  value={universityOrOrg}
+                  onChange={(e) => setUniversityOrOrg(e.target.value)}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 shadow-[0_14px_34px_-26px_rgba(15,23,42,0.22)] flex flex-col gap-4">
+            <h2 className="text-base font-semibold text-ink">Emergency contact & preferences</h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label htmlFor="profile-ec-name" className="block text-xs font-medium text-ink/75">
+                  Emergency contact name
+                </label>
+                <input
+                  id="profile-ec-name"
+                  placeholder="Contact full name"
+                  className="auth-input"
+                  value={emergencyContactName}
+                  onChange={(e) => setEmergencyContactName(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-ec-phone"
+                  className="block text-xs font-medium text-ink/75"
+                >
+                  Emergency contact phone
+                </label>
+                <input
+                  id="profile-ec-phone"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="078 000 0000"
+                  className={`auth-input ${
+                    !ecPhoneValidation.valid ? '!border-b-rose-500' : ''
+                  }`}
+                  value={emergencyContactPhone}
+                  onChange={(e) => setEmergencyContactPhone(sanitizePhoneInput(e.target.value))}
+                />
+                {!ecPhoneValidation.valid && ecPhoneValidation.error ? (
+                  <p className="mt-1 text-[11px] text-rose-600">{ecPhoneValidation.error}</p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="profile-notes" className="block text-xs font-medium text-ink/75">
+                  Travel notes
+                </label>
+                <textarea
+                  id="profile-notes"
+                  rows={2}
+                  placeholder="Preferred pickup landmarks or travel notes..."
+                  className="ryder-input"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+            </div>
+          </section>
+
+          <div className="flex justify-end">
+            <Button type="submit" size="lg" disabled={saving || Boolean(fullNameError)}>
+              {saving ? 'Saving...' : 'Save changes'}
             </Button>
           </div>
         </form>

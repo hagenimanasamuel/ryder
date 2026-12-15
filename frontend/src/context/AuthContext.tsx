@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { authService, type LoginPayload, type RegisterPayload } from '../services/authService.ts';
 import type { AuthUser } from '../types/api.ts';
 
@@ -18,7 +17,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const { i18n } = useTranslation();
 
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
@@ -40,18 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (payload: LoginPayload) => {
     const loggedIn = await authService.login(payload);
     setUser(loggedIn);
-    if (loggedIn.preferredLocale) {
-      await i18n.changeLanguage(loggedIn.preferredLocale);
-    }
     return loggedIn;
   };
 
   const register = async (payload: RegisterPayload) => {
     const created = await authService.register(payload);
     setUser(created);
-    if (created.preferredLocale) {
-      await i18n.changeLanguage(created.preferredLocale);
-    }
     return created;
   };
 

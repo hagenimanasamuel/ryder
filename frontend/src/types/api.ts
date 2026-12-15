@@ -57,6 +57,7 @@ export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
+  avatarUrl?: string | null;
   phone: string | null;
   phoneVerified: boolean;
   preferredLocale: AppLocale;
@@ -88,7 +89,29 @@ export interface Vehicle {
   color: string;
   plateNumber: string;
   seatCapacity: number;
+  photoUrls: string[];
   isActive: boolean;
+}
+
+export interface DriverReview {
+  id: string;
+  bookingId: string;
+  driverProfileId: string;
+  passengerId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  passenger: {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+  };
+}
+
+export interface DriverReviewSummary {
+  reviews: DriverReview[];
+  averageRating: number | null;
+  totalReviews: number;
 }
 
 export interface Journey {
@@ -112,6 +135,7 @@ export interface Journey {
   currentLocationName: string | null;
   locationUpdatedAt: string | null;
   isFlexibleDeparture: boolean;
+  instantBook?: boolean;
   departureAt: string | null;
   totalSeats: number;
   availableSeats: number;
@@ -139,6 +163,7 @@ export interface Journey {
     color: string;
     plateNumber: string;
     seatCapacity: number;
+    photoUrls?: string[];
   };
 }
 
@@ -148,6 +173,7 @@ export interface Booking {
   passengerId: string;
   seatsRequested: number;
   totalPriceRwf: number;
+  preferredDepartureTime?: string | null;
   pickupNote: string | null;
   passengerPickupLat: number | null;
   passengerPickupLng: number | null;
@@ -239,12 +265,62 @@ export interface DriverWalletResponse {
     totalWithdrawnRwf: number;
     transactions: WalletTransaction[];
     withdrawals: WithdrawalRequest[];
-  };
+  } | null;
   rates: {
     processingFeeBps: number;
     ryderCommissionBps: number;
     totalWithdrawalDeductionBps: number;
   };
+}
+
+export type RideRequestStatus = 'OPEN' | 'MATCHED' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
+
+export interface RideRequest {
+  id: string;
+  passengerId: string;
+  originLocationId: string | null;
+  destinationLocationId: string | null;
+  originName: string;
+  originLat: number;
+  originLng: number;
+  destinationName: string;
+  destinationLat: number;
+  destinationLng: number;
+  travelDate: string;
+  preferredTimeWindow: string | null;
+  seatsNeeded: number;
+  maxPricePerSeatRwf: number | null;
+  notes: string | null;
+  status: RideRequestStatus;
+  matchedJourneyId: string | null;
+  matchedAt: string | null;
+  createdAt: string;
+  passenger: {
+    id: string;
+    fullName: string;
+    avatarUrl?: string | null;
+  };
+  matchedJourney?: {
+    id: string;
+    originName: string;
+    destinationName: string;
+    areaName: string | null;
+    departureAt: string | null;
+    isFlexibleDeparture: boolean;
+    instantBook: boolean;
+    availableSeats: number;
+    totalSeats: number;
+    pricePerSeatRwf: number;
+    status: JourneyStatus;
+    driverProfile: {
+      id: string;
+      verificationStatus: DriverVerificationStatus;
+      user: {
+        id: string;
+        fullName: string;
+      };
+    };
+  } | null;
 }
 
 export interface ChatMessage {

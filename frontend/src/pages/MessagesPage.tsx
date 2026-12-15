@@ -7,6 +7,7 @@ import { ApiError } from '../services/apiClient.ts';
 import { MessageThreadPanel } from '../components/MessageThreadPanel.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { Loader } from '../components/ui/Loader.tsx';
 
 export function MessagesPage() {
   const { t } = useTranslation(['bookings', 'common']);
@@ -43,18 +44,15 @@ export function MessagesPage() {
     threads.find((th) => `${th.journeyId}:${th.peerUser.id}` === selectedKey) ?? null;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold text-[var(--color-text)]">
-          {t('bookings:messages.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-muted)]">{t('bookings:messages.subtitle')}</p>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-12 flex flex-col gap-5">
+      <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink">Messages</h1>
 
       {errorMsg ? <Alert tone="danger">{errorMsg}</Alert> : null}
 
       {loading ? (
-        <p className="text-sm text-[var(--color-muted)]">{t('common:actions.loading')}</p>
+        <div className="py-12 flex items-center justify-center">
+          <Loader label={t('common:actions.loading')} />
+        </div>
       ) : threads.length === 0 ? (
         <EmptyState
           title={t('bookings:messages.title')}

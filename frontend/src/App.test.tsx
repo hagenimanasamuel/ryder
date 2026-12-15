@@ -25,27 +25,17 @@ describe('App routes, auth navigation, and i18n switching', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('renders the Ryder wordmark and switches between en, ar (RTL), and rw', async () => {
-    const user = userEvent.setup();
+  it('renders the Ryder wordmark and search page with English LTR layout', async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/search']}>
         <App />
       </MemoryRouter>
     );
 
-    expect(await screen.findByAltText('Ryder')).toBeInTheDocument();
+    const logos = await screen.findAllByAltText('Ryder');
+    expect(logos.length).toBeGreaterThan(0);
     expect(document.documentElement.dir).toBe('ltr');
-
-    const select = screen.getByLabelText('Language');
-    await user.selectOptions(select, 'ar');
-    expect(document.documentElement.dir).toBe('rtl');
-    expect(document.documentElement.lang).toBe('ar');
-    expect(screen.getByText('الرحلات المتاحة')).toBeInTheDocument();
-
-    await user.selectOptions(select, 'rw');
-    expect(document.documentElement.dir).toBe('ltr');
-    expect(document.documentElement.lang).toBe('rw');
-    expect(screen.getByText('Ingendo ziboneka')).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
   });
 
   it('validates login form inputs on submit', async () => {

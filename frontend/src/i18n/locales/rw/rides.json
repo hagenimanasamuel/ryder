@@ -16,7 +16,21 @@
     "emptyTitle": "Nta rugendo ruhura n'ibyo ushakisha",
     "emptyBody": "Gerageza guhindura aho ujya, gusiba itariki, cyangwa gushakira hose.",
     "clearFilters": "Erekana ingendo zose",
-    "loading": "Harimo gushakisha ingendo..."
+    "loading": "Harimo gushakisha ingendo...",
+    "filters": "Muyunguruzi",
+    "liveDepartures": "Ingendo zihari ubu",
+    "allDates": "Amatariki yose",
+    "priceRange": "Igiciro (RWF)",
+    "minPrice": "Guhera kuri",
+    "maxPrice": "Kugeza kuri",
+    "departureType": "Ubwoko bw'urugendo",
+    "departureAll": "Byose",
+    "departureFlexible": "Igihe cyumvikanyweho",
+    "departureScheduled": "Isaha igenwe",
+    "verifiedOnly": "Abashoferi bemejwe gusa",
+    "enRouteOnly": "Gufata abagenzi mu nzira",
+    "flexibleGroup": "Ingendo zifite isaha yumvikanyweho",
+    "full": "Yuzuye"
   },
   "card": {
     "seatsAvailable_one": "Hasigaye umwanya {{count}}",
@@ -31,7 +45,8 @@
     "viewDetails": "Fata itike",
     "selectOnMap": "Erekana ku ikarita",
     "getDirections": "Inzira",
-    "messageDriver": "Andikira umushoferi"
+    "messageDriver": "Andikira umushoferi",
+    "verifiedDriver": "Umushoferi wemejwe"
   },
   "verification": {
     "verified": "Yemejwe",

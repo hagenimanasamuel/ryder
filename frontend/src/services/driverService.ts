@@ -61,9 +61,30 @@ export const driverService = {
     color: string;
     plateNumber: string;
     seatCapacity: number;
+    photoUrls: string[];
   }): Promise<Vehicle> {
     const { data } = await apiRequest<{ vehicle: Vehicle }>('/driver/vehicles', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return data.vehicle;
+  },
+
+  async updateVehicle(
+    id: string,
+    payload: {
+      make?: string;
+      model?: string;
+      year?: number;
+      color?: string;
+      plateNumber?: string;
+      seatCapacity?: number;
+      photoUrls?: string[];
+      isActive?: boolean;
+    }
+  ): Promise<Vehicle> {
+    const { data } = await apiRequest<{ vehicle: Vehicle }>(`/driver/vehicles/${id}`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
     return data.vehicle;
@@ -99,10 +120,12 @@ export const driverService = {
     pickupRadiusKm?: number;
     acceptsEnRoutePickups?: boolean;
     isFlexibleDeparture?: boolean;
+    instantBook?: boolean;
     departureAt?: string | null;
     totalSeats: number;
     pricePerSeatRwf: number;
     description?: string | null;
+    fulfillRequestId?: string | null;
   }): Promise<Journey> {
     const { data } = await apiRequest<{ journey: Journey }>('/journeys', {
       method: 'POST',

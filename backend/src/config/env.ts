@@ -34,6 +34,14 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().min(8).optional().or(z.literal('')),
   ADMIN_NAME: z.string().trim().min(2).default('Ryder Administrator'),
   TRANSLATE_API_URL: z.string().url().optional().or(z.literal('')),
+  FRONTEND_URL: z.string().url().optional().or(z.literal('')),
+  GOOGLE_CLIENT_ID: z.string().optional().or(z.literal('')),
+  GOOGLE_CLIENT_SECRET: z.string().optional().or(z.literal('')),
+  GOOGLE_REDIRECT_URI: z.string().url().optional().or(z.literal('')),
+  KEYYPRESS_PAY_BASE_URL: z.string().trim().optional().default(''),
+  KEYYPRESS_PAY_API_KEY: z.string().trim().optional().default(''),
+  KEYYPRESS_PAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
+  KEYYPRESS_PAY_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60000).default(15000),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -43,3 +43,15 @@ export function formatKigaliDate(isoDate: string | Date, locale: AppLocale): str
     return date.toISOString().slice(0, 10);
   }
 }
+
+export function firstNameOnly(fullName: string): string {
+  const trimmed = fullName.trim();
+  if (!trimmed) return '';
+  return trimmed.split(/\s+/)[0] || trimmed;
+}
+
+export function sanitizePhoneInput(value: string): string {
+  const hasLeadingPlus = value.startsWith('+');
+  const cleaned = value.replace(/[^\d\s]/g, '');
+  return hasLeadingPlus ? `+${cleaned}` : cleaned;
+}
